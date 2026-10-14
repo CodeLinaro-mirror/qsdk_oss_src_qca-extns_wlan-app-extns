@@ -224,8 +224,11 @@ struct driver_dcs_config {
 	u32 sample_size;
 	u8 coch_intr_threshold;
 	u8 user_max_cu;
-	u8 npca_on_obss_cu;
-	u8 npca_off_obss_cu;
+	u8 idle_cu_threshold;
+	u8 npca_on_obss_cu_idle_below;
+	u8 npca_off_obss_cu_idle_below;
+	u8 npca_on_obss_cu_idle_above;
+	u8 npca_off_obss_cu_idle_above;
 };
 
 enum dcs_cmd_type {
@@ -250,8 +253,11 @@ enum dcs_cmd_type {
 #define DCS_VALID_SAMPLE_SIZE       BIT(5)
 #define DCS_VALID_COCH_THR          BIT(6)
 #define DCS_VALID_USER_MAX_CU       BIT(7)
-#define DCS_VALID_NPCA_ON_OBSS_CU   BIT(8)
-#define DCS_VALID_NPCA_OFF_OBSS_CU  BIT(9)
+#define DCS_VALID_NPCA_IDLE_CU_THRESHOLD       BIT(8)
+#define DCS_VALID_NPCA_ON_OBSS_CU_IDLE_BELOW   BIT(9)
+#define DCS_VALID_NPCA_OFF_OBSS_CU_IDLE_BELOW  BIT(10)
+#define DCS_VALID_NPCA_ON_OBSS_CU_IDLE_ABOVE   BIT(11)
+#define DCS_VALID_NPCA_OFF_OBSS_CU_IDLE_ABOVE  BIT(12)
 
 #define BASE_6G_FREQ 5950
 #define FREQ_6GHZ_CHAN2             5935
@@ -544,6 +550,13 @@ struct dcs_conf_extn {
 	u32 sample_size;
 	u8 coch_intr_threshold;
 	u8 user_max_cu;
+
+	/* Stored DCS NPCA parameters */
+	u8 idle_cu_threshold;
+	u8 npca_on_obss_cu_idle_below;
+	u8 npca_off_obss_cu_idle_below;
+	u8 npca_on_obss_cu_idle_above;
+	u8 npca_off_obss_cu_idle_above;
 
 	/* Random channel selection enable bitmap
 	 * 0 = Disabled.

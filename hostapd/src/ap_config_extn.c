@@ -166,6 +166,11 @@ hostapd_config_defaults_extn(struct hostapd_config *conf)
 	conf_extn->dcs_conf.sample_size = DCS_SAMPLE_SIZE;
 	conf_extn->dcs_conf.coch_intr_threshold = DCS_COCH_INTR_THRESHOLD;
 	conf_extn->dcs_conf.user_max_cu = DCS_USER_MAX_CU;
+	conf_extn->dcs_conf.idle_cu_threshold = DCS_NPCA_AUTO_IDLE_CU_THRESHOLD;
+	conf_extn->dcs_conf.npca_on_obss_cu_idle_below = DCS_NPCA_AUTO_ON_OBSS_CU_IDLE_BELOW;
+	conf_extn->dcs_conf.npca_off_obss_cu_idle_below = DCS_NPCA_AUTO_OFF_OBSS_CU_IDLE_BELOW;
+	conf_extn->dcs_conf.npca_on_obss_cu_idle_above = DCS_NPCA_AUTO_ON_OBSS_CU_IDLE_ABOVE;
+	conf_extn->dcs_conf.npca_off_obss_cu_idle_above = DCS_NPCA_AUTO_OFF_OBSS_CU_IDLE_ABOVE;
 
 	conf_extn->dcs_conf.enable_bitmap = 0;   /* DCS disabled */
 	conf_extn->dcs_conf.dcs_event_action = ALLOWED_DCS_EVENT_ACTION_MASK;
