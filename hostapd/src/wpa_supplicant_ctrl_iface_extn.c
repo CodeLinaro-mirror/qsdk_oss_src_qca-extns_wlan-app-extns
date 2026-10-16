@@ -77,6 +77,18 @@ int wpas_set_he_mcs_12_13_cap_extn(struct wpa_supplicant *wpa_s, int freq)
 	return 0;
 }
 
+int wpas_set_board_id_extn(struct wpa_supplicant *wpa_s)
+{
+	struct wpa_supplicant_extn *wpas_extn = &wpa_s->wpas_extn;
+	u16 board_id = 0;
+
+	nl80211_get_board_id_extn(wpa_s->drv_priv, &board_id);
+	wpas_extn->board_id = board_id;
+	wpa_printf(MSG_INFO, "QCN board_id = 0x%04x", board_id);
+
+	return 0;
+}
+
 void wpas_drv_set_peer_he_mcs_12_13_cap_extn(struct wpa_supplicant *wpa_s, int freq,
 					     const u8 *ies, size_t ies_len)
 {

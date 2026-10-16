@@ -84,6 +84,7 @@ u8 *qcn_eid_add_he_mcs_12_13_attr(u16 self_cap, bool is_enabled, u8 *pos);
 u8 *qcn_eid_add_vht_mcs10_11_attr(bool is_enabled, u8 *pos);
 u8 *qcn_eid_add_he_400ns_sgi_attr(bool is_enabled, u8 *pos);
 u8 *qcn_eid_add_he_2xltf_160_attr(bool is_enabled, u8 *pos);
+u8 *qcn_eid_add_board_id_attr(u16 board_id, u8 *pos);
 
 u8 *qcn_eid_add_cck_rx_5g_attr(struct hostapd_data *hapd,
 				struct sta_info *sta, u8 *pos);
