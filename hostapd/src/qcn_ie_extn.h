@@ -58,6 +58,12 @@
 #define QCN_CCK_TX_5G_ENABLED_POS		1
 #define QCN_CCK_SUPPORT_ATTRIB_LEN		1
 
+/* Board ID attribute (QCN_ATTRIB_BOARD_ID = 0x10).
+ * 2-byte little-endian PCI-style device ID identifying the peer's chipset.
+ */
+#define QCN_ATTRIB_BOARD_ID			0x10
+#define QCN_BOARD_ID_ATTRIB_LEN			2
+
 /*
  * Wire format in QCN IE (2-byte payload):
  *   byte[0] = (self_cap >> QCN_HE_MCS_12_13_L80_SHIFT) & QCN_HE_MCS_12_13_MASK

@@ -98,6 +98,9 @@ ieee802_11_parse_qcn_vht_mcs_10_11_he_cap_ie(struct ieee802_11_elems_extn *elems
 			   tln >= QCN_CCK_SUPPORT_ATTRIB_LEN) {
 			elems_extn->cck_tx_5g_peer_cap =
 				!!(p[off + 2] & BIT(QCN_CCK_TX_5G_ENABLED_POS));
+		} else if (id == QCN_ATTRIB_BOARD_ID &&
+			   tln >= QCN_BOARD_ID_ATTRIB_LEN) {
+			elems_extn->board_id = WPA_GET_LE16(&p[off + 2]);
 		} else if (id == QCN_ATTRIB_HE_400NS_SGI_SUPP &&
 			   tln >= QCN_HE_400NS_SGI_SUPP_ATTRIB_LEN) {
 			elems_extn->he_400ns_sgi_peer_cap =
@@ -525,6 +528,7 @@ void hostapd_set_qcn_node_extn(struct sta_info *sta,
 		return;
 
 	sta->sta_extn.qcn_node = elems_extn->qcn_node;
+	sta->sta_extn.board_id = elems_extn->board_id;
 }
 
 /* HE 400ns SGI and 2xLTF 160/80+80 MHz: copy_sta_he_capab() has
@@ -589,7 +593,7 @@ void hostapd_set_sta_vht_mcs10_11_and_he_cap_internal_extn(struct hostapd_data *
 		priv, peer_addr, vht_mcs10_11, he_cap_internal) \
 	nl80211_set_vht_mcs10_11_and_he_cap_internal_extn( \
 		priv, peer_addr, vht_mcs10_11, he_cap_internal, \
-		sta->sta_extn.qcn_node)
+		sta->sta_extn.qcn_node, sta->sta_extn.board_id)
 	nl80211_set_vht_mcs10_11_and_he_cap_internal_extn(hapd->drv_priv,
 							  sta->addr,
 							  supp,
