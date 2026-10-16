@@ -222,6 +222,7 @@ void wpas_drv_set_peer_vht_mcs10_11_and_he_cap_internal_extn(
 	u8 vht_supp = 0;
 	u32 he_cap_internal = 0;
 	bool qcn_node;
+	u16 board_id;
 	const u8 *bssid;
 
 	if (!ies || !ies_len || !wpa_s || !wpa_s->conf)
@@ -236,6 +237,7 @@ void wpas_drv_set_peer_vht_mcs10_11_and_he_cap_internal_extn(
 		return;
 
 	qcn_node = elems.elems_extn.qcn_node;
+	board_id = elems.elems_extn.board_id;
 
 	if (wpa_s->conf->conf_extn.vht_mcs_10_11_supp &&
 	    elems.elems_extn.vht_mcs10_11_peer_cap)
@@ -258,5 +260,6 @@ void wpas_drv_set_peer_vht_mcs10_11_and_he_cap_internal_extn(
 								  bssid,
 								  vht_supp,
 								  he_cap_internal,
-								  qcn_node);
+								  qcn_node,
+								  board_id);
 }

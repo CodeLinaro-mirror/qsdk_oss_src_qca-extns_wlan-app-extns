@@ -298,6 +298,8 @@ struct  hostapd_sta_add_params_extn {
 	u32 he_cap_info_internal;
 	/* True when the peer advertised a valid QCN vendor IE. */
 	bool qcn_node;
+	/* Board ID from QCN IE attr 0x10 (2-byte LE PCI device ID); 0 if absent. */
+	u16 board_id;
 };
 
 struct sta_info_extn {
@@ -340,6 +342,8 @@ struct sta_info_extn {
 	u8 cck_tx_5g_peer_cap;
 	/* True when the peer advertised a valid QCN vendor IE. */
 	bool qcn_node;
+	/* Board ID from QCN IE attr 0x10 (2-byte LE PCI device ID); 0 if absent. */
+	u16 board_id;
 	/*
 	 * wds_ie_active - WDS IE active state flag
 	 *
@@ -433,6 +437,10 @@ struct ieee802_11_elems_extn {
 	 * Non-zero when the peer advertised CCK TX support on 5 GHz.
 	 */
 	u8 cck_tx_5g_peer_cap;
+	/* Board ID from QCN IE attr 0x10 (2-byte LE PCI device ID).
+	 * 0 means the attribute was absent.
+	 */
+	u16 board_id;
 
 	/*
 	 * wds_ie / wds_ie_len - WDS vendor IE from received frames
@@ -2741,12 +2749,14 @@ int nl80211_set_he_mcs_12_13_peer_cap_extn(void *priv, u8 radio_idx, u16 peer_ca
 /**
  * nl80211_set_vht_mcs10_11_and_he_cap_internal_extn - Send negotiated
  * VHT MCS 10/11 peer support and HE cap internal bitmap to the driver
- * via QCA_NL80211_VENDOR_SUBCMD_SET_WIFI_CONFIGURATION (attrs 35/154/155).
+ * via QCA_NL80211_VENDOR_SUBCMD_SET_WIFI_CONFIGURATION (attrs 35/154/155/161).
  *
  * @priv:            driver private handle
  * @peer_addr:       peer MAC address
  * @vht_mcs10_11:    1 if VHT MCS10/11 supported, 0 otherwise
  * @he_cap_internal: HE capability bitmap (0 = omit attribute)
+ * @qcn_node:        true if peer advertised a valid QCN vendor IE
+ * @board_id:        peer PCI-style device ID from QCN IE attr 0x10; 0 to omit
  *
  * Returns: 0 on success, negative errno on failure.
  */
@@ -2754,7 +2764,8 @@ int nl80211_set_vht_mcs10_11_and_he_cap_internal_extn(void *priv,
 						      const u8 *peer_addr,
 						      u8 vht_mcs10_11,
 						      u32 he_cap_internal,
-						      bool qcn_node);
+						      bool qcn_node,
+						      u16 board_id);
 int nl80211_set_allow_scan_on_dfs_chan_extn(void *priv, bool enable);
 int wpas_ctrl_iface_set_extn(struct wpa_supplicant *wpa_s, const char *cmd,
 			     const char *value, bool *is_extn_cmd);
