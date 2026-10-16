@@ -1220,12 +1220,15 @@ static size_t wpas_qcn_buflen_add_he_mcs_12_13_attr(struct wpa_supplicant *wpa_s
 
 size_t wpas_modify_buflen_for_qcn_ie_extn(struct wpa_supplicant *wpa_s)
 {
+	struct wpa_supplicant_extn *wpas_extn = &wpa_s->wpas_extn;
 	size_t attr_len = 0;
 
 	attr_len += wpas_qcn_buflen_add_he_mcs_12_13_attr(wpa_s);
 	attr_len += wpas_qcn_buflen_add_vht_mcs10_11_attr(wpa_s);
 	attr_len += wpas_qcn_buflen_add_he_400ns_sgi_attr(wpa_s);
 	attr_len += wpas_qcn_buflen_add_he_2xltf_160_attr(wpa_s);
+	if (wpas_extn->board_id)
+		attr_len += QCN_ATTRIB_HDR_LEN + QCN_BOARD_ID_ATTRIB_LEN;
 	if (attr_len)
 		attr_len += QCN_IE_HDR_LEN;
 
@@ -1256,6 +1259,7 @@ u8 * wpas_eid_qcn_vendor_ie_extn(struct wpa_supplicant *wpa_s, u8 *eid)
 					    !!(wpa_s->hw_capab & BIT(CAPAB_HE)), pos);
 	pos = qcn_eid_add_he_2xltf_160_attr(wpa_s->conf->conf_extn.he_2xltf_160_80p80_supp &&
 					    !!(wpa_s->hw_capab & BIT(CAPAB_HE)), pos);
+	pos = qcn_eid_add_board_id_attr(wpas_extn->board_id, pos);
 
 	if (pos == eid + QCN_IE_HDR_LEN)
 		return eid;
@@ -1270,6 +1274,9 @@ void wpas_add_qcn_ie_probe_req_extn(struct wpa_supplicant *wpa_s,
 {
 	size_t ie_len;
 	u8 *eid, *eid_end;
+
+	if (!wpa_s->wpas_extn.board_id)
+		wpas_set_board_id_extn(wpa_s);
 
 	ie_len = wpas_modify_buflen_for_qcn_ie_extn(wpa_s);
 	if (!ie_len)
@@ -1295,6 +1302,9 @@ void wpas_add_qcn_ie_assoc_req_extn(struct wpa_supplicant *wpa_s)
 {
 	size_t ie_len;
 	u8 *eid, *eid_end;
+
+	if (!wpa_s->wpas_extn.board_id)
+		wpas_set_board_id_extn(wpa_s);
 
 	ie_len = wpas_modify_buflen_for_qcn_ie_extn(wpa_s);
 	if (!ie_len)

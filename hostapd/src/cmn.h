@@ -898,6 +898,9 @@ struct hostapd_iface_extn {
 	/* Peer capability for HE MCS 12/13 support. */
 	u16 he_mcs_12_13_peer_cap;
 
+	/* Self PCI device ID advertised in QCN IE board_id attr; 0 if unknown. */
+	u16 board_id;
+
 	struct hostapd_hw_blocklist_info *hw_blocklist_info;
 	unsigned int num_hw_blocklist;
 	bool check_hw_blocklist;
@@ -965,6 +968,8 @@ struct wpa_supplicant_extn {
 	/* Last active regulatory alpha2 seen via a REGDOM_TYPE_COUNTRY event.
 	 * Used to detect actual country changes vs. repeated events. */
 	char active_alpha2[3];
+	/* Self PCI device ID advertised in QCN IE board_id attr; 0 if unknown. */
+	u16 board_id;
 };
 
 /**
@@ -2621,6 +2626,18 @@ int wpas_set_he_mcs_12_13_peer_cap_extn(struct wpa_supplicant *wpa_s, int freq);
 int nl80211_get_he_mcs_12_13_extn(void *priv, u8 radio_idx, u16 *radio_cap);
 
 /**
+ * nl80211_get_board_id_extn - Fetch the self PCI device ID (board_id).
+ * @priv:     driver private data (struct i802_bss *)
+ * @board_id: output - 2-byte PCI device ID; 0 if not a PCI device
+ *
+ * Sends QCA GET_WIFI_CONFIGURATION with GENERIC_COMMAND=
+ * QCA_NL80211_VENDOR_SUBCMD_QCN_BOARD_ID_SUPP to retrieve the device's
+ * own PCI device ID for advertisement in the QCN vendor IE.
+ *
+ */
+void nl80211_get_board_id_extn(void *priv, u16 *board_id);
+
+/**
  * nl80211_set_he_mcs_12_13_peer_cap_extn - Set peer HE MCS 12/13 NSS bitmap
  * @priv: driver private data (struct i802_bss *)
  * @radio_idx: radio index to target the specific radio
@@ -3310,6 +3327,17 @@ enum oper_chan_width hostapd_get_oper_chwidth_from_width_extn(u16 width);
 int hostapd_set_he_mcs_12_13_cap_extn(struct hostapd_data *hapd);
 
 /**
+ * hostapd_set_board_id_extn - Fetch and store the self PCI device ID.
+ * @hapd: per-BSS hostapd context
+ *
+ * Queries the driver for the device's own PCI device ID and stores it
+ * in iface_extn->board_id for advertisement in the QCN vendor IE.
+ *
+ * Returns: 0 on success, -1 on failure.
+ */
+int hostapd_set_board_id_extn(struct hostapd_data *hapd);
+
+/**
  * wpas_set_he_mcs_12_13_cap_extn - Fetch and store the HE MCS 12/13
  * hardware radio capability for the wpa_supplicant instance.
  * @wpa_s: wpa_supplicant context
@@ -3320,6 +3348,17 @@ int hostapd_set_he_mcs_12_13_cap_extn(struct hostapd_data *hapd);
  * Returns: 0 on success, -1 on failure.
  */
 int wpas_set_he_mcs_12_13_cap_extn(struct wpa_supplicant *wpa_s, int freq);
+
+/**
+ * wpas_set_board_id_extn - Fetch and store the self PCI device ID.
+ * @wpa_s: wpa_supplicant context
+ *
+ * Queries the driver for the device's own PCI device ID and stores it
+ * in wpas_extn->board_id for advertisement in the QCN vendor IE.
+ *
+ * Returns: 0 on success, -1 on failure.
+ */
+int wpas_set_board_id_extn(struct wpa_supplicant *wpa_s);
 
 /**
  * wpa_config_alloc_empty_extn - Set the default value for config parameters.
