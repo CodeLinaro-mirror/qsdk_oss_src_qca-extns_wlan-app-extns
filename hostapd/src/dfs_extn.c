@@ -541,7 +541,13 @@ void hostapd_trigger_backhaul_sta_disconnect(void *eloop_data, void *user_data)
 		return;
 
 	wpa_printf(MSG_INFO, "CSA is not received from Root AP");
-	hostapd_rcsa_handle_csa_timeout(iface);
+
+	if (hostapd_rcsa_tx_bh_enabled(iface) &&
+	    iface->conf->conf_extn.ind_rptr)
+		iface->iface_extn.rcsa_ctx.bh_discon_wait = 1;
+	else
+		hostapd_set_rcsa_inprogress(iface, false);
+
 	hostapd_ucode_trigger_bhsta_disconnect(iface);
 }
 

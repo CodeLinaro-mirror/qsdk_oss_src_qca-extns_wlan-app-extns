@@ -45,6 +45,7 @@ static bool hostapd_rcsa_rx_bh_enabled(struct hostapd_iface *iface)
 void hostapd_set_rcsa_inprogress(struct hostapd_iface *iface, bool value)
 {
 	iface->iface_extn.rcsa_ctx.rcsa_inprogress = value;
+	iface->iface_extn.rcsa_ctx.bh_discon_wait = 0;
 }
 
 
@@ -774,7 +775,11 @@ int hostapd_send_rcsa_extn(struct hostapd_iface *iface,
 	if (hostapd_is_rcsa_inprogress(iface)) {
 		wpa_printf(MSG_DEBUG,
 			   "rcsa: inprogress");
-		return 0;
+		/* Allow ind rpt local CSA upon RCSA timeout */
+		if (iface->iface_extn.rcsa_ctx.bh_discon_wait)
+			return -EINVAL;
+		else
+			return 0;
 	}
 
 	nol_ie_len = hostapd_build_nol_ie(iface,
@@ -969,30 +974,18 @@ bool hostapd_rcsa_rx_hdl(struct hostapd_data *hapd,
 void hostapd_rcsa_trigger_channal_change(void *eloop_data, void *user_data)
 {
 	struct hostapd_iface *iface = eloop_data;
-	struct hostapd_rcsa_ctx *rcsa_ctx;
 
 	if (!iface)
 		return;
 
-	rcsa_ctx = &iface->iface_extn.rcsa_ctx;
-
 	if (!hostapd_is_rcsa_inprogress(iface))
 		return;
 
-
-	if ((rcsa_ctx->bh_discon_wait_cnt <= 0) ||
-	    (hostapd_csa_in_progress(iface))) {
+	if (hostapd_csa_in_progress(iface)) {
 		hostapd_set_rcsa_inprogress(iface, false);
 		return;
 	}
 
-	rcsa_ctx->bh_discon_wait_cnt--;
-	if (hostapd_is_bh_sta_link_connected_extn(iface)) {
-		eloop_register_timeout(0, HOSTAPD_DFS_BH_DISCONNECT_WAIT_TIME_US,
-				       hostapd_rcsa_trigger_channal_change,
-				       iface, NULL);
-		return;
-	}
 	wpa_printf(MSG_DEBUG, "rcsa: CSA timeout: trigger channel switch");
 	hostapd_dfs_start_channel_switch(iface);
 	hostapd_set_rcsa_inprogress(iface, false);
@@ -1000,8 +993,6 @@ void hostapd_rcsa_trigger_channal_change(void *eloop_data, void *user_data)
 
 void hostapd_rcsa_handle_csa_timeout(struct hostapd_iface *iface)
 {
-	struct hostapd_rcsa_ctx *rcsa_ctx = &iface->iface_extn.rcsa_ctx;
-
 	eloop_cancel_timeout(hostapd_trigger_rcsa_tx, iface, NULL);
 
 	if(!hostapd_is_rcsa_inprogress(iface))
@@ -1012,14 +1003,16 @@ void hostapd_rcsa_handle_csa_timeout(struct hostapd_iface *iface)
 		return;
 	}
 
-	rcsa_ctx->bh_discon_wait_cnt = 3;
+	if (hostapd_is_bh_sta_link_connected_extn(iface))
+		return;
+
 	/* triggering CSA without waiting for BH disconnect would result
 	 * in different chan ctx (BH's old chan ctx and new chan ctx) leading
 	 * to csa failure in driver
 	 */
 	if (!eloop_is_timeout_registered(hostapd_rcsa_trigger_channal_change,
 					 iface, NULL)) {
-		eloop_register_timeout(0, HOSTAPD_DFS_BH_DISCONNECT_WAIT_TIME_US,
+		eloop_register_timeout(0, 0,
 				       hostapd_rcsa_trigger_channal_change,
 				       iface, NULL);
 	}

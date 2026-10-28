@@ -904,7 +904,7 @@ enum dynamic_acs_action_extn {
 
 struct hostapd_rcsa_ctx {
 	bool rcsa_inprogress;
-	s8 bh_discon_wait_cnt;
+	bool bh_discon_wait;
 	u8 optional_ie[RCSA_MAX_OPTIONAL_IE_LEN];
 	u8 optional_ie_len;
 	s8 rcsa_tx_cnt;

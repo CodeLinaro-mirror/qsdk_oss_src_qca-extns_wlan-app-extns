@@ -130,7 +130,6 @@ bool optional_ml_info_ie_access(u8 *buf, size_t buf_len,
 #define HOSTAPD_RCSA_TX_COUNT 5
 #define HOSTAPD_RCSA_SWITCH_MODE 1
 #define HAPD_DFS_WAIT_FOR_RCSA_FROM_ROOT_DUR_US(bcn_intval) (HOSTAPD_RCSA_TX_COUNT * (bcn_intval) * 2)
-#define HOSTAPD_DFS_BH_DISCONNECT_WAIT_TIME_US 1000
 #define HOSTAPD_RCSA_INTVAL_US (100 * 1000)
 #define UNII_2_EXT_CHAN320_CEN_CHAN 130
 
