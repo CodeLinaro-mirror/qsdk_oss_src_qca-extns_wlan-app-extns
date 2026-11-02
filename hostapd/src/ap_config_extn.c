@@ -24,12 +24,10 @@
 
 bool hostapd_is_vht_11ng_enabled_extn(struct hostapd_data *hapd)
 {
-	if (!hapd || !hapd->conf || !hapd->iface || !hapd->iconf ||
-	    !hapd->iface->current_mode)
+	if (!hapd || !hapd->conf || !hapd->iconf)
 		return false;
 
 	return hapd->conf->bss_extn.vht_11ng &&
-		hapd->iface->current_mode->mode == HOSTAPD_MODE_IEEE80211G &&
 		hapd->iconf->ieee80211ac &&
 		!hapd->conf->disable_11ac;
 }

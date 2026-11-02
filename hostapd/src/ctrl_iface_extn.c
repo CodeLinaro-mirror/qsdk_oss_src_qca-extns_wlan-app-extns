@@ -542,6 +542,10 @@ static int hostapd_ctrl_iface_set_vht_11ng_extn(struct hostapd_data *hapd,
 	if (!hapd || !hapd->conf || !pos)
 		return -1;
 
+	if (!hapd->iface || !hapd->iface->current_mode ||
+	    hapd->iface->current_mode->mode != HOSTAPD_MODE_IEEE80211G)
+		return -1;
+
 	value = strtol(pos, &end, 10);
 	if (pos == end || *end != '\0' || value < 0 || value > 1)
 		return -1;
