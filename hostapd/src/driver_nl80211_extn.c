@@ -80,15 +80,21 @@ fail:
 
 struct hostapd_sta_add_params;
 
+struct mac_config_reply {
+	u8 addr[ETH_ALEN];
+	bool addr_valid;
+	bool cohosted_bss_ind_enabled;
+};
+
 static int mac_config_handler(struct nl_msg *msg, void *arg)
 {
 	struct genlmsghdr *gnlh = nlmsg_data(nlmsg_hdr(msg));
-	struct wpabuf *buf = arg;
+	struct mac_config_reply *reply = arg;
 	struct nlattr *tb[NL80211_ATTR_MAX + 1];
-	struct nlattr *ven_reply, *nl;
-	int rem_len;
+	struct nlattr *ven_reply;
+	struct nlattr *tb_vendor[QCA_WLAN_VENDOR_ATTR_MAC_CONFIG_MAX + 1];
 
-	if (!buf)
+	if (!reply)
 		return NL_SKIP;
 
 	nla_parse(tb, NL80211_ATTR_MAX, genlmsg_attrdata(gnlh, 0),
@@ -98,14 +104,20 @@ static int mac_config_handler(struct nl_msg *msg, void *arg)
 	if (!ven_reply)
 		return NL_SKIP;
 
-	if (nla_len(ven_reply) > wpabuf_tailroom(buf)) {
-		wpa_printf(MSG_ERROR, "nl80211: no buffer space");
+	if (nla_parse_nested(tb_vendor, QCA_WLAN_VENDOR_ATTR_MAC_CONFIG_MAX,
+			     ven_reply, NULL))
 		return NL_SKIP;
+
+	if (tb_vendor[QCA_WLAN_VENDOR_ATTR_MAC_CONFIG_MAC_ADDR] &&
+	    nla_len(tb_vendor[QCA_WLAN_VENDOR_ATTR_MAC_CONFIG_MAC_ADDR]) == ETH_ALEN) {
+		os_memcpy(reply->addr,
+			  nla_data(tb_vendor[QCA_WLAN_VENDOR_ATTR_MAC_CONFIG_MAC_ADDR]),
+			  ETH_ALEN);
+		reply->addr_valid = true;
 	}
 
-	nla_for_each_nested(nl, ven_reply, rem_len) {
-		wpabuf_put_data(buf, nla_data(nl), nla_len(nl));
-	}
+	reply->cohosted_bss_ind_enabled =
+		!!tb_vendor[QCA_WLAN_VENDOR_ATTR_MAC_CONFIG_COHOSTED_BSS_IND_ENABLE];
 
 	return NL_SKIP;
 }
@@ -1250,13 +1262,14 @@ void wiphy_info_qca_vendor_command_extn(struct wpa_driver_nl80211_data *drv,
 int wpa_driver_nl80211_vendor_bss_addr(void *priv, u8 radio_idx, u8 bss_id,
 				       u32 mbssid_enabled,
 				       enum nl80211_iftype iftype, u32 flags,
-				       u8 *addr, const char *ifname)
+				       u8 *addr, const char *ifname,
+				       bool *is_cohosted_enabled)
 {
 	struct i802_bss *bss = priv;
 	struct wpa_driver_nl80211_data *drv = bss->drv;
 	struct nl_msg *msg;
 	struct nlattr *attr;
-	struct wpabuf *buf = NULL;
+	struct mac_config_reply reply;
 	int ret = -1;
 
 	if (!drv)
@@ -1297,24 +1310,24 @@ int wpa_driver_nl80211_vendor_bss_addr(void *priv, u8 radio_idx, u8 bss_id,
 
 	nla_nest_end(msg, attr);
 
-	buf = wpabuf_alloc(ETH_ALEN + 16);
-	if (!buf)
-		goto fail;
+	os_memset(&reply, 0, sizeof(reply));
+	if (is_cohosted_enabled)
+		*is_cohosted_enabled = false;
 
-	ret = send_and_recv_resp(drv, msg, mac_config_handler, buf);
+	ret = send_and_recv_resp(drv, msg, mac_config_handler, &reply);
 	msg = NULL;
 	if (ret)
 		goto out;
 
-	if (wpabuf_len(buf) < ETH_ALEN) {
+	if (!reply.addr_valid) {
 		ret = -EMSGSIZE;
 		goto out;
 	}
-	os_memcpy(addr, wpabuf_head(buf), ETH_ALEN);
+	os_memcpy(addr, reply.addr, ETH_ALEN);
+	if (is_cohosted_enabled)
+		*is_cohosted_enabled = reply.cohosted_bss_ind_enabled;
 	ret = 0;
 out:
-	if (buf)
-		wpabuf_free(buf);
 	return ret;
 fail:
 	if (msg)

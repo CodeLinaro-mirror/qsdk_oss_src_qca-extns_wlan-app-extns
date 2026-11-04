@@ -21,7 +21,8 @@
 int wpa_driver_nl80211_vendor_bss_addr(void *priv, u8 radio_idx, u8 bss_id,
 				       u32 mbssid_enabled,
 				       enum nl80211_iftype iftype, u32 flags,
-				       u8 *addr, const char *ifname);
+				       u8 *addr, const char *ifname,
+				       bool *is_cohosted_enabled);
 
 #define MAX_NUM_MAC_ADDRESS 16
 
@@ -188,6 +189,8 @@ static int hostapd_drv_vendor_bssid(struct hostapd_data *hapd,
 	u32 mbssid_enabled;
 	u8 radio_idx;
 	const char *ifname = NULL;
+	bool is_cohosted_enabled = false;
+	int ret;
 
 	if (!hapd || !hapd->iface)
 		return -1;
@@ -202,14 +205,19 @@ static int hostapd_drv_vendor_bssid(struct hostapd_data *hapd,
 	ifname = hapd->conf ? hapd->conf->iface : NULL;
 	mbssid_enabled = hapd->iconf ? hapd->iconf->mbssid : 0;
 
-	return wpa_driver_nl80211_vendor_bss_addr(hapd->drv_priv,
-						  radio_idx,
-						  bss_index,
-						  mbssid_enabled,
-						  NL80211_IFTYPE_AP,
-						  alloc ? 0x1 : 0x2,
-						  addr,
-						  ifname);
+	ret = wpa_driver_nl80211_vendor_bss_addr(hapd->drv_priv,
+						 radio_idx,
+						 bss_index,
+						 mbssid_enabled,
+						 NL80211_IFTYPE_AP,
+						 alloc ? 0x1 : 0x2,
+						 addr,
+						 ifname,
+						 &is_cohosted_enabled);
+	if (!ret && alloc)
+		hapd->iface->is_cohosted_enabled = is_cohosted_enabled;
+
+	return ret;
 }
 
 static int hostapd_drv_set_mac_addr(struct hostapd_data *hapd,
