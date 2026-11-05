@@ -78,6 +78,31 @@ fail:
 	return -ENOBUFS;
 }
 
+int hostapd_drv_set_vht_11ng_extn(struct hostapd_data *hapd)
+{
+	struct hostapd_hw_modes *mode;
+	bool vht_11ng = false;
+	int ret;
+
+	if (!hapd || !hapd->conf || !hapd->iconf || !hapd->iface ||
+	    !hapd->iface->current_mode)
+		return -EINVAL;
+
+	mode = hapd->iface->current_mode;
+	if (mode->mode != HOSTAPD_MODE_IEEE80211G)
+		return -EINVAL;
+
+	vht_11ng = hapd->conf->bss_extn.vht_11ng &&
+		hapd->iconf->ieee80211ac && !hapd->conf->disable_11ac;
+
+	ret = nl80211_set_vht_11ng_extn(hapd->drv_priv, vht_11ng);
+	if (ret)
+		wpa_printf(MSG_ERROR, "Set vht_11ng to driver failed: %s",
+			   hapd->conf->iface);
+
+	return ret;
+}
+
 struct hostapd_sta_add_params;
 
 struct mac_config_reply {

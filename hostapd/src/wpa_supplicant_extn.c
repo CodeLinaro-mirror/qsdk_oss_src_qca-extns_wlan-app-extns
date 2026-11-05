@@ -818,7 +818,9 @@ void wpas_iface_init_extn(struct wpa_supplicant *wpa_s)
 
 int wpas_vht_11ng_sync_driver_extn(struct wpa_supplicant *wpa_s)
 {
-	if (!wpa_s || !wpa_s->conf || !wpa_s->drv_priv)
+	if (!wpa_s || !wpa_s->conf || !wpa_s->drv_priv ||
+	    !wpa_s->driver || !wpa_s->driver->name ||
+	    os_strcmp(wpa_s->driver->name, "nl80211") != 0)
 		return -EINVAL;
 
 	return nl80211_set_vht_11ng_extn(wpa_s->drv_priv,

@@ -542,10 +542,6 @@ static int hostapd_ctrl_iface_set_vht_11ng_extn(struct hostapd_data *hapd,
 	if (!hapd || !hapd->conf || !pos)
 		return -1;
 
-	if (!hapd->iface || !hapd->iface->current_mode ||
-	    hapd->iface->current_mode->mode != HOSTAPD_MODE_IEEE80211G)
-		return -1;
-
 	value = strtol(pos, &end, 10);
 	if (pos == end || *end != '\0' || value < 0 || value > 1)
 		return -1;
@@ -554,8 +550,7 @@ static int hostapd_ctrl_iface_set_vht_11ng_extn(struct hostapd_data *hapd,
 	hapd->conf->bss_extn.vht_11ng = !!value;
 
 	if (hapd->started && !hapd->disabled) {
-		ret = nl80211_set_vht_11ng_extn(
-			hapd->drv_priv, hostapd_is_vht_11ng_enabled_extn(hapd));
+		ret = hostapd_drv_set_vht_11ng_extn(hapd);
 		if (ret)
 			hapd->conf->bss_extn.vht_11ng = old_value;
 		if (ret)

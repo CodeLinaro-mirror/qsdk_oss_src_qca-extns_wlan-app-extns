@@ -2256,6 +2256,12 @@ wpa_bss_parse_basic_mle_per_sta_mcst_extn(struct wpa_bss *bss,
 	return;
 }
 
+static inline int
+hostapd_drv_set_vht_11ng_extn(struct hostapd_data *hapd)
+{
+	return 0;
+}
+
 #else
 
 int dfs_get_start_chan_idx(struct hostapd_iface *iface, int *seg1_start,
@@ -2410,6 +2416,9 @@ void wpas_add_qcn_ie_assoc_req_extn(struct wpa_supplicant *wpa_s);
 
 int nl80211_set_vht_11ng_extn(void *priv, bool enable);
 
+int hostapd_drv_set_vht_11ng_extn(struct hostapd_data *hapd);
+
+int wpas_vht_11ng_sync_driver_extn(struct wpa_supplicant *wpa_s);
 /**
  * hostapd_qcn_buflen_add_240mhz_attr - Compute 240 MHz QCN IE attribute byte count
  * @hapd: per-BSS hostapd context
@@ -3170,7 +3179,6 @@ u8 hostapd_get_cbs_enable_extn(struct hostapd_config *conf);
 void hostapd_set_cbs_enable_extn(struct hostapd_config *conf, u8 enable);
 void wpas_iface_init_extn(struct wpa_supplicant *wpa_s);
 void wpas_iface_deinit_extn(struct wpa_supplicant *wpa_s);
-int wpas_vht_11ng_sync_driver_extn(struct wpa_supplicant *wpa_s);
 /**
  * hostapd_get_6ghz_thresh_priority_freq_extn() - Helper function to fetch the
  * VLP priority threshold frequency from driver
@@ -3542,7 +3550,6 @@ void wpas_dfs_nop_finished_sta_mode(struct wpa_supplicant *wpa_s,
  */
 void hostapd_override_ht_capabilities_extn(const struct hostapd_data *hapd,
 					   struct ieee80211_ht_capabilities *cap);
-bool hostapd_is_vht_11ng_enabled_extn(struct hostapd_data *hapd);
 /* ------------------------------------------------------------------ */
 /* WDS vendor IE APIs (CONFIG_QCN_EXTN set)                            */
 /* ------------------------------------------------------------------ */
