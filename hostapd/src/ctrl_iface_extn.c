@@ -2885,6 +2885,42 @@ int hostapd_ctrl_iface_set_extn(struct hostapd_data *hapd, char *cmd, char *valu
 	return 0;
 }
 
+static int hostapd_ctrl_iface_dump_cohosted_attributes(struct hostapd_data *hapd, char *buf, size_t buflen)
+{
+	char *pos, *end;
+	size_t i;
+	int res;
+
+	pos = buf;
+	end = buf + buflen;
+
+	res = os_snprintf(pos, end - pos, "IFACE   BSSID                BSSID_INDEX\n");
+	if (os_snprintf_error(end - pos, res))
+		return -1;
+	pos += res;
+
+	res = os_snprintf(pos, end - pos, "=========================================\n");
+	if (os_snprintf_error(end - pos, res))
+		return -1;
+	pos += res;
+
+	for (i = 0; i < hapd->iface->num_bss; i++) {
+		struct hostapd_data *bss;
+
+		bss = hapd->iface->bss[i];
+		if (!bss)
+			continue;
+
+		res = os_snprintf(pos, end - pos, "%s     " MACSTR " " "        %d\n",
+				  bss->conf->iface, MAC2STR(bss->own_addr),
+				  bss->conf->bss_index);
+		if (os_snprintf_error(end - pos, res))
+			return -1;
+		pos += res;
+	}
+	return pos - buf;
+}
+
 int hostapd_ctrl_iface_get_extn(struct hostapd_data *hapd, char *cmd,
 				char *buf, size_t buflen)
 {
@@ -2932,6 +2968,19 @@ int hostapd_ctrl_iface_get_extn(struct hostapd_data *hapd, char *cmd,
 	} else if (os_strcmp(cmd, "allow_3addr_mc") == 0) {
 		res = os_snprintf(buf, buflen, "allow_3addr_mc=%d\n",
 				  hapd->conf->bss_extn.allow_3addr_mc);
+		if (os_snprintf_error(buflen, res))
+			return -1;
+		return res;
+	} else if (os_strcmp(cmd, "cohosted_attributes") == 0) {
+		if (!hapd->iface->is_cohosted_enabled) {
+			res = os_snprintf(buf, buflen, "Cohosted mode is disabled\n");
+			if (os_snprintf_error(buflen, res))
+				return -1;
+
+			return res;
+		}
+
+		res = hostapd_ctrl_iface_dump_cohosted_attributes(hapd, buf, buflen);
 		if (os_snprintf_error(buflen, res))
 			return -1;
 		return res;
