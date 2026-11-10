@@ -1070,16 +1070,33 @@ static void qca_nl80211_fw_recovery_event_extn(struct i802_bss *bss,
 	struct hostapd_data *hapd = bss->ctx;
 	struct hostapd_iface *iface = hapd ? hapd->iface : NULL;
 	u8 type;
+	u8 mode = QCA_NL80211_VENDOR_FW_RECOVERY_EVENT_RECOVERY_MODE_INVALID;
+	u8 radio_idx = NL80211_WIPHY_RADIO_ID_MAX;
 
 	if (!iface)
 		return;
 
 	if (nla_parse(tb, QCA_VENDOR_ATTR_FW_RECOVERY_MAX,
 		      (struct nlattr *) data, len, NULL) ||
-	    !tb[QCA_VENDOR_ATTR_FW_RECOVERY_EVENT_TYPE])
+	    !tb[QCA_VENDOR_ATTR_FW_RECOVERY_EVENT_TYPE]  ||
+	    !tb[QCA_WLAN_VENDOR_FW_RECOVERY_RADIO_IDX] ||
+	    !tb[QCA_WLAN_VENDOR_FW_RECOVERY_MODE])
 		return;
 
 	type = nla_get_u8(tb[QCA_VENDOR_ATTR_FW_RECOVERY_EVENT_TYPE]);
+	mode = nla_get_u8(tb[QCA_WLAN_VENDOR_FW_RECOVERY_MODE]);
+	radio_idx = nla_get_u8(tb[QCA_WLAN_VENDOR_FW_RECOVERY_RADIO_IDX]);
+
+	if (type == QCA_NL80211_VENDOR_FW_RECOVERY_EVENT_RECOVERY_DONE)
+		mode = QCA_NL80211_VENDOR_FW_RECOVERY_EVENT_RECOVERY_MODE_INVALID;
+
+	if (iface->interfaces)
+		iface->interfaces->interfaces_extn.ssr_in_progress = mode;
+
+	wpa_printf(MSG_INFO,
+		   "nl80211: FW recovery event received, type %d mode %d radio_idx %u",
+		   type, mode, radio_idx);
+
 	if (type != QCA_NL80211_VENDOR_FW_RECOVERY_EVENT_RECOVERY_DONE)
 		return;
 

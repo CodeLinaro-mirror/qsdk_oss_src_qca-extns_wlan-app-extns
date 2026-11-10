@@ -503,6 +503,8 @@ struct hostapd_data_extn {
 struct hapd_interfaces_extn {
 	/* Common BH STA connection state for dependent repeater AP bring-up. */
 	bool bh_sta_connected;
+	/* Current firmware recovery mode across this hostapd process. */
+	u8 ssr_in_progress;
 };
 
 /* NOL IE vendor element encoding/decoding constants */
