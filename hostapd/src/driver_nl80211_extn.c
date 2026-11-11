@@ -2057,6 +2057,7 @@ fail:
  *   PEER_MAC (attr 35)                     — 6-byte peer address
  *   VHT_MCS_10_11_PEER_SUPP (attr 154)     — u8: 1 supported / 0 not
  *   HE_CAP_INFO_INTERNAL (attr 155)        — u32 bitmap (optional, if non-zero)
+ *   QCN_BOARD_ID (attr 161)               — u16 PCI device ID (optional, if non-zero)
  *
  * Called from both hostapd (AP mode) and wpa_supplicant (STA mode) after
  * association to inform ath12k so it can encode them in the WMI peer_assoc
@@ -2067,6 +2068,8 @@ fail:
  * @vht_mcs10_11:    1 if VHT MCS10/11 (1024-QAM) is supported, 0 otherwise
  * @he_cap_internal: HE capability bitmap (bits 0-1: 400ns SGI, bit 2: 2xLTF
  *                   160/80+80); pass 0 to omit the attribute
+ * @qcn_node:        true if the peer advertised a valid QCN vendor IE
+ * @board_id:        peer PCI-style device ID from QCN IE attr 0x10; 0 to omit
  *
  * Returns 0 on success, negative errno on failure.
  */
@@ -2074,7 +2077,8 @@ int nl80211_set_vht_mcs10_11_and_he_cap_internal_extn(void *priv,
 						      const u8 *peer_addr,
 						      u8 vht_mcs10_11,
 						      u32 he_cap_internal,
-						      bool qcn_node)
+						      bool qcn_node,
+						      u16 board_id)
 {
 	struct i802_bss *bss = priv;
 	struct wpa_driver_nl80211_data *drv;
@@ -2123,6 +2127,10 @@ int nl80211_set_vht_mcs10_11_and_he_cap_internal_extn(void *priv,
 		goto fail_nest;
 
 	if (nla_put_u8(msg, QCA_WLAN_VENDOR_ATTR_CONFIG_QCN_NODE, qcn_node))
+		goto fail_nest;
+
+	if (board_id &&
+	    nla_put_u16(msg, QCA_WLAN_VENDOR_ATTR_CONFIG_QCN_BOARD_ID, board_id))
 		goto fail_nest;
 
 	nla_nest_end(msg, params);
