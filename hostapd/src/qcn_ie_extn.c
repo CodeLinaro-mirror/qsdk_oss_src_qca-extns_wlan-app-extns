@@ -322,6 +322,25 @@ u8 *qcn_eid_add_he_2xltf_160_attr(bool is_enabled, u8 *pos)
 }
 
 /**
+ * qcn_eid_add_board_id_attr - Encode board_id attribute in QCN IE.
+ * @board_id: self PCI device ID (2-byte LE); 0 = unknown, do not advertise
+ * @pos: write cursor
+ *
+ * Appends: id(0x10) + len(2) + device_id_le16
+ */
+u8 *qcn_eid_add_board_id_attr(u16 board_id, u8 *pos)
+{
+	if (!board_id)
+		return pos;
+
+	*pos++ = QCN_ATTRIB_BOARD_ID;
+	*pos++ = QCN_BOARD_ID_ATTRIB_LEN;
+	WPA_PUT_LE16(pos, board_id);
+	pos += 2;
+	return pos;
+}
+
+/**
  * hostapd_mlo_partner_has_cck_rx_5g - Check if any MLO partner 5 GHz link
  *                                     has cck_rx_5g_supp enabled.
  * @hapd: current BSS
@@ -426,6 +445,7 @@ u8 * hostapd_eid_qcn_vendor_ie_extn(struct hostapd_data *hapd, u8 *eid,
 	pos = qcn_eid_add_he_2xltf_160_attr(hapd->conf->bss_extn.he_2xltf_160_80p80_supp &&
 					    hostapd_is_he_enabled(hapd), pos);
 	pos = qcn_eid_add_cck_rx_5g_attr(hapd, NULL, pos);
+	pos = qcn_eid_add_board_id_attr(hapd->iface->iface_extn.board_id, pos);
 
 	if (pos == eid + QCN_IE_HDR_LEN)
 		return eid;
@@ -471,6 +491,7 @@ u8 * hostapd_eid_qcn_vendor_ie_assocresp_extn(struct hostapd_data *hapd,
 	pos = qcn_eid_add_he_2xltf_160_attr(hapd->conf->bss_extn.he_2xltf_160_80p80_supp &&
 					    hostapd_is_he_enabled(hapd), pos);
 	pos = qcn_eid_add_cck_rx_5g_attr(hapd, sta, pos);
+	pos = qcn_eid_add_board_id_attr(hapd->iface->iface_extn.board_id, pos);
 
 	if (pos == eid + QCN_IE_HDR_LEN)
 		return eid;

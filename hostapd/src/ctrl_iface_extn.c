@@ -2674,6 +2674,21 @@ int hostapd_set_he_mcs_12_13_cap_extn(struct hostapd_data *hapd)
 	return 0;
 }
 
+int hostapd_set_board_id_extn(struct hostapd_data *hapd)
+{
+	struct hostapd_iface_extn *iface_extn = &hapd->iface->iface_extn;
+	u16 board_id = 0;
+
+	if (!hostapd_drv_nl80211(hapd))
+		return 0;
+
+	nl80211_get_board_id_extn(hapd->drv_priv, &board_id);
+	iface_extn->board_id = board_id;
+	wpa_printf(MSG_INFO, "QCN board_id = 0x%04x", board_id);
+
+	return 0;
+}
+
 static int hostapd_he_mcs_12_13_supp_extn(struct hostapd_data *hapd, bool val)
 {
 	struct hostapd_config_extn *conf_extn = &hapd->iconf->conf_extn;
