@@ -29,6 +29,9 @@ int hostapd_get_center_chan_extn(struct hostapd_iface *iface,
 				 enum oper_chan_width oper_bw)
 {
 	int center = 0;
+#ifdef RDK_ONEWIFI
+	u8 bw320_offset;
+#endif
 
 	switch (oper_bw) {
 	case CONF_OPER_CHWIDTH_USE_HT:
@@ -48,12 +51,29 @@ int hostapd_get_center_chan_extn(struct hostapd_iface *iface,
 		center = acs_get_bw_center_chan(chan->freq, ACS_BW160);
 		break;
 	case CONF_OPER_CHWIDTH_320MHZ:
+#ifdef RDK_ONEWIFI
+		bw320_offset = hostapd_get_bw320_offset(iface->conf);
+		if (!bw320_offset)
+			bw320_offset = chan->extn.eht_bw320_offset;
+		switch (bw320_offset) {
+#else
 		switch (chan->extn.eht_bw320_offset) {
+#endif
 		case 0:
+#ifdef RDK_ONEWIFI
+			/* Resolve interior primary channels by their full frequency
+			 * range; acs_usable_bw_chan() only matches segment starts.
+			 */
+			center = acs_get_bw_center_chan(chan->freq, ACS_BW320_1);
+			if (!center)
+				center = acs_get_bw_center_chan(chan->freq,
+								ACS_BW320_2);
+#else
 			if (acs_usable_bw_chan(chan, ACS_BW320_1))
 				center = acs_get_bw_center_chan(chan->freq, ACS_BW320_1);
 			else if (acs_usable_bw_chan(chan, ACS_BW320_2))
 				center = acs_get_bw_center_chan(chan->freq, ACS_BW320_2);
+#endif
 			break;
 		case 1:
 			center = acs_get_bw_center_chan(chan->freq,
