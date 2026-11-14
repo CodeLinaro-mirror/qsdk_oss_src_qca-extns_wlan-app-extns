@@ -1491,15 +1491,30 @@ int wpa_driver_nl80211_dcs_config_extn(void *priv, u8 link_id,
 			if (nla_put_u8(msg, QCA_WLAN_VENDOR_ATTR_DCS_MAX_CU,
 			    params->user_max_cu))
 				goto error;
-		if (params->valid_mask & DCS_VALID_NPCA_ON_OBSS_CU)
+		if (params->valid_mask & DCS_VALID_NPCA_IDLE_CU_THRESHOLD)
 			if (nla_put_u8(msg,
-			    QCA_WLAN_VENDOR_ATTR_DCS_NPCA_ON_OBSS_CU,
-			    params->npca_on_obss_cu))
+			    QCA_WLAN_VENDOR_ATTR_DCS_NPCA_IDLE_CU_THRESHOLD,
+			    params->idle_cu_threshold))
 				goto error;
-		if (params->valid_mask & DCS_VALID_NPCA_OFF_OBSS_CU)
+		if (params->valid_mask & DCS_VALID_NPCA_ON_OBSS_CU_IDLE_BELOW)
 			if (nla_put_u8(msg,
-			    QCA_WLAN_VENDOR_ATTR_DCS_NPCA_OFF_OBSS_CU,
-			    params->npca_off_obss_cu))
+			    QCA_WLAN_VENDOR_ATTR_DCS_NPCA_ON_OBSS_CU_IDLE_BELOW,
+			    params->npca_on_obss_cu_idle_below))
+				goto error;
+		if (params->valid_mask & DCS_VALID_NPCA_OFF_OBSS_CU_IDLE_BELOW)
+			if (nla_put_u8(msg,
+			    QCA_WLAN_VENDOR_ATTR_DCS_NPCA_OFF_OBSS_CU_IDLE_BELOW,
+			    params->npca_off_obss_cu_idle_below))
+				goto error;
+		if (params->valid_mask & DCS_VALID_NPCA_ON_OBSS_CU_IDLE_ABOVE)
+			if (nla_put_u8(msg,
+			    QCA_WLAN_VENDOR_ATTR_DCS_NPCA_ON_OBSS_CU_IDLE_ABOVE,
+			    params->npca_on_obss_cu_idle_above))
+				goto error;
+		if (params->valid_mask & DCS_VALID_NPCA_OFF_OBSS_CU_IDLE_ABOVE)
+			if (nla_put_u8(msg,
+			    QCA_WLAN_VENDOR_ATTR_DCS_NPCA_OFF_OBSS_CU_IDLE_ABOVE,
+			    params->npca_off_obss_cu_idle_above))
 				goto error;
 	}
 	nla_nest_end(msg, attr);

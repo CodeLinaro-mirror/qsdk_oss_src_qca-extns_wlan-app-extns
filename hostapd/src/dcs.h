@@ -43,8 +43,11 @@ enum hostapd_dcs_chan_seg {
 #define DCS_INTR_DETECTION_THR		6
 #define DCS_SAMPLE_SIZE		50
 
-#define DCS_NPCA_AUTO_ON_OBSS_THRESHOLD 50
-#define DCS_NPCA_AUTO_OFF_OBSS_THRESHOLD 20
+#define DCS_NPCA_AUTO_IDLE_CU_THRESHOLD       10
+#define DCS_NPCA_AUTO_ON_OBSS_CU_IDLE_BELOW   25
+#define DCS_NPCA_AUTO_OFF_OBSS_CU_IDLE_BELOW  10
+#define DCS_NPCA_AUTO_ON_OBSS_CU_IDLE_ABOVE   40
+#define DCS_NPCA_AUTO_OFF_OBSS_CU_IDLE_ABOVE  20
 
 int hostapd_drv_dcs_config(struct hostapd_data *hapd, u8 link_id,
 			   struct driver_dcs_config *params);

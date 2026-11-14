@@ -369,6 +369,8 @@ dcs_print_usage_extn(char *reply, int reply_size)
 		"  dcs csa_tbtt		:  set DCS CSA TBTT value\n"
 		"  dcs set_wlan_intr_params: set DCS WLAN INTR PARAMS\n"
 		"  dcs get_wlan_intr_params: get DCS WLAN INTR PARAMS\n"
+		"  dcs set_npca_intr_params: set NPCA OBSS CU parameters\n"
+		"  dcs get_npca_intr_params: get NPCA OBSS CU parameters\n"
 		"  dcs random_chan_bitmap : set random channel bitmask\n"
 		"  (Bit(0)=CW, Bit(1)=WLAN, Bit(2)=AWGN, Bit(4)=OBSS, 0=Disabled; AWGN enabled by default during init)"
 		"  It is advised for user to keep it enabled for AWGN through CLI\n"
@@ -515,8 +517,11 @@ static int hostapd_ctrl_iface_dcs_config(struct hostapd_data *hapd,
 		DCS_VALID_SAMPLE_SIZE |
 		DCS_VALID_COCH_THR |
 		DCS_VALID_USER_MAX_CU |
-		DCS_VALID_NPCA_ON_OBSS_CU |
-		DCS_VALID_NPCA_OFF_OBSS_CU;
+		DCS_VALID_NPCA_IDLE_CU_THRESHOLD |
+		DCS_VALID_NPCA_ON_OBSS_CU_IDLE_BELOW |
+		DCS_VALID_NPCA_OFF_OBSS_CU_IDLE_BELOW |
+		DCS_VALID_NPCA_ON_OBSS_CU_IDLE_ABOVE |
+		DCS_VALID_NPCA_OFF_OBSS_CU_IDLE_ABOVE;
 
 	drv_dcs_conf.intr_detection_threshold = conf_extn->dcs_conf.intr_detection_threshold;
 	drv_dcs_conf.phyerr_penalty = conf_extn->dcs_conf.phyerr_penalty;
@@ -526,8 +531,11 @@ static int hostapd_ctrl_iface_dcs_config(struct hostapd_data *hapd,
 	drv_dcs_conf.sample_size = conf_extn->dcs_conf.sample_size;
 	drv_dcs_conf.coch_intr_threshold = conf_extn->dcs_conf.coch_intr_threshold;
 	drv_dcs_conf.user_max_cu = conf_extn->dcs_conf.user_max_cu;
-	drv_dcs_conf.npca_on_obss_cu = DCS_NPCA_AUTO_ON_OBSS_THRESHOLD;
-	drv_dcs_conf.npca_off_obss_cu = DCS_NPCA_AUTO_OFF_OBSS_THRESHOLD;
+	drv_dcs_conf.idle_cu_threshold = conf_extn->dcs_conf.idle_cu_threshold;
+	drv_dcs_conf.npca_on_obss_cu_idle_below = conf_extn->dcs_conf.npca_on_obss_cu_idle_below;
+	drv_dcs_conf.npca_off_obss_cu_idle_below = conf_extn->dcs_conf.npca_off_obss_cu_idle_below;
+	drv_dcs_conf.npca_on_obss_cu_idle_above = conf_extn->dcs_conf.npca_on_obss_cu_idle_above;
+	drv_dcs_conf.npca_off_obss_cu_idle_above = conf_extn->dcs_conf.npca_off_obss_cu_idle_above;
 
 	return hostapd_drv_dcs_config(hapd, hapd->mld_link_id, &drv_dcs_conf);
 }
@@ -687,6 +695,110 @@ static int hostapd_ctrl_iface_set_wlan_intr_params(struct hostapd_data *hapd,
 	return hostapd_drv_dcs_config(hapd, hapd->mld_link_id, &conf);
 }
 
+static int hostapd_ctrl_iface_set_npca_intr_params(struct hostapd_data *hapd,
+						   const char *cmd, char *reply,
+						   int reply_size)
+{
+	/* Parse space-separated key value pairs */
+	struct hostapd_config_extn *conf_extn = &hapd->iconf->conf_extn;
+	struct driver_dcs_config conf;
+	char *dup, *token, *saveptr;
+	int err = 0;
+
+	os_memset(&conf, 0, sizeof(conf));
+	conf.cmd_type = SET_DCS_CONFIG;
+	conf.dcs_enable = conf_extn->dcs_conf.enable_bitmap;
+
+	/* No defaults here; only send user-configured overrides via valid_mask */
+
+	dup = os_strdup(cmd);
+	if (!dup)
+		return -1;
+
+	token = strtok_r(dup, " ", &saveptr);
+	while (token) {
+		const char *key = token;
+		const char *valstr = strtok_r(NULL, " ", &saveptr);
+		const char *pos;
+		long v;
+		char *end = NULL;
+		bool is_npca_cu;
+
+		if (!valstr) {
+			err = -1;
+			break;
+		}
+
+		is_npca_cu = os_strcmp(key, "idle_cu_threshold") == 0 ||
+			os_strcmp(key, "npca_on_obss_cu_idle_below") == 0 ||
+			os_strcmp(key, "npca_off_obss_cu_idle_below") == 0 ||
+			os_strcmp(key, "npca_on_obss_cu_idle_above") == 0 ||
+			os_strcmp(key, "npca_off_obss_cu_idle_above") == 0;
+		if (is_npca_cu) {
+			for (pos = valstr; *pos; pos++) {
+				if (*pos < '0' || *pos > '9') {
+					wpa_printf(MSG_ERROR,
+						   "Invalid NPCA CU value '%s': "
+						   "valid range is 10-90",
+						   valstr);
+					err = -1;
+					break;
+				}
+			}
+
+			if (err)
+				break;
+		}
+
+		errno = 0;
+		v = strtol(valstr, &end, 10);
+		if (errno == ERANGE || end == valstr || *end != '\0' ||
+		    (is_npca_cu && (v < 10 || v > 90))) {
+			if (is_npca_cu)
+				wpa_printf(MSG_ERROR,
+					   "Invalid NPCA CU value '%s': "
+					   "valid range is 10-90",
+					   valstr);
+			err = -1;
+			break;
+		}
+
+		if (os_strcmp(key, "idle_cu_threshold") == 0) {
+			conf.idle_cu_threshold = (u8) v;
+			conf.valid_mask |= DCS_VALID_NPCA_IDLE_CU_THRESHOLD;
+			conf_extn->dcs_conf.idle_cu_threshold = conf.idle_cu_threshold;
+		} else if (os_strcmp(key, "npca_on_obss_cu_idle_below") == 0) {
+			conf.npca_on_obss_cu_idle_below = (u8) v;
+			conf.valid_mask |= DCS_VALID_NPCA_ON_OBSS_CU_IDLE_BELOW;
+			conf_extn->dcs_conf.npca_on_obss_cu_idle_below = conf.npca_on_obss_cu_idle_below;
+		} else if (os_strcmp(key, "npca_off_obss_cu_idle_below") == 0) {
+			conf.npca_off_obss_cu_idle_below = (u8) v;
+			conf.valid_mask |= DCS_VALID_NPCA_OFF_OBSS_CU_IDLE_BELOW;
+			conf_extn->dcs_conf.npca_off_obss_cu_idle_below = conf.npca_off_obss_cu_idle_below;
+		} else if (os_strcmp(key, "npca_on_obss_cu_idle_above") == 0) {
+			conf.npca_on_obss_cu_idle_above = (u8) v;
+			conf.valid_mask |= DCS_VALID_NPCA_ON_OBSS_CU_IDLE_ABOVE;
+			conf_extn->dcs_conf.npca_on_obss_cu_idle_above = conf.npca_on_obss_cu_idle_above;
+		} else if (os_strcmp(key, "npca_off_obss_cu_idle_above") == 0) {
+			conf.npca_off_obss_cu_idle_above = (u8) v;
+			conf.valid_mask |= DCS_VALID_NPCA_OFF_OBSS_CU_IDLE_ABOVE;
+			conf_extn->dcs_conf.npca_off_obss_cu_idle_above = conf.npca_off_obss_cu_idle_above;
+		} else {
+			wpa_printf(MSG_ERROR, "Unknown DCS param: %s", key);
+			err = -1;
+			break;
+		}
+
+		token = strtok_r(NULL, " ", &saveptr);
+	}
+
+	os_free(dup);
+	if (err)
+		return -1;
+
+	return hostapd_drv_dcs_config(hapd, hapd->mld_link_id, &conf);
+}
+
 static int hostapd_ctrl_iface_get_wlan_intr_params(struct hostapd_data *hapd,
 						   const char *cmd, char *reply,
 						   int reply_size)
@@ -711,6 +823,26 @@ static int hostapd_ctrl_iface_get_wlan_intr_params(struct hostapd_data *hapd,
 	return ret;
 }
 
+static int hostapd_ctrl_iface_get_npca_intr_params(struct hostapd_data *hapd,
+						   const char *cmd, char *reply,
+						   int reply_size)
+{
+	struct hostapd_config_extn *conf_extn = &hapd->iconf->conf_extn;
+	int ret;
+
+	ret = os_snprintf(reply, reply_size,
+			  "idle_cu_threshold=%u npca_on_obss_cu_idle_below=%u npca_off_obss_cu_idle_below=%u npca_on_obss_cu_idle_above=%u npca_off_obss_cu_idle_above=%u\n",
+			  conf_extn->dcs_conf.idle_cu_threshold,
+			  conf_extn->dcs_conf.npca_on_obss_cu_idle_below,
+			  conf_extn->dcs_conf.npca_off_obss_cu_idle_below,
+			  conf_extn->dcs_conf.npca_on_obss_cu_idle_above,
+			  conf_extn->dcs_conf.npca_off_obss_cu_idle_above);
+
+	if (os_snprintf_error(reply_size, ret))
+		return -1;
+
+	return ret;
+}
 static int hostapd_ctrl_iface_set_random_chan_en(struct hostapd_data *hapd,
 						 const char *cmd, char *reply,
 						 int reply_size)
@@ -1163,6 +1295,13 @@ int hostapd_ctrl_iface_dcs_extn(struct hostapd_data *hapd,
 							       reply_size);
 	} else if (os_strcmp(cmd, "get_wlan_intr_params") == 0) {
 		return hostapd_ctrl_iface_get_wlan_intr_params(hapd, cmd, reply,
+							       reply_size);
+	} else if (os_strncmp(cmd, "set_npca_intr_params ", 21) == 0) {
+		return hostapd_ctrl_iface_set_npca_intr_params(hapd, cmd + 21,
+							       reply,
+							       reply_size);
+	} else if (os_strcmp(cmd, "get_npca_intr_params") == 0) {
+		return hostapd_ctrl_iface_get_npca_intr_params(hapd, cmd, reply,
 							       reply_size);
 	} else if (os_strncmp(cmd, "random_chan_bitmap ", 19) == 0) {
 		return hostapd_ctrl_iface_set_random_chan_en(hapd, cmd + 19,

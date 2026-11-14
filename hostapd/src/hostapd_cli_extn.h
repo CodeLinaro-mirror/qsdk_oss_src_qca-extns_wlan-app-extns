@@ -193,6 +193,7 @@ int _wpa_ctrl_command_large(struct wpa_ctrl *ctrl, const char *cmd, int print);
 		"event_action	: <mask> = set DCS event action bitmap (bit set = process, bit clear = discard)\n" \
 		"event_notify	: <mask> set DCS event notification bitmap\n" \
 		"wlan_intr_params	: phyerr_penalty <val> phyerr_threshold <val> radarerr_threshold <val> coch_intr_threshold <val> txerr_threshold <val> user_max_cu <val> intr_detection_threshold <val> sample_size <val> = set DCS WLAN INTR params\n" \
+		"set_npca_intr_params	: idle_cu_threshold <val> npca_on_obss_cu_idle_below <val> npca_off_obss_cu_idle_below <val> npca_on_obss_cu_idle_above <val> npca_off_obss_cu_idle_above <val>\n" \
 		"get_event_action	: get DCS event action bitmap\n" \
 		"get_event_notify	: get DCS event notification\n" \
 		"set_dcs_enable_timer	: <sec> = set DCS re-enable time\n" \
