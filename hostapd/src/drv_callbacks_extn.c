@@ -184,6 +184,14 @@ bool hostapd_handle_csa_target_unavailable_extn(struct hostapd_data *hapd,
 	    !hostapd_csa_target_has_unavailable_channel_extn(hapd))
 		return false;
 
+	if (hapd->iface->skip_mesh_dfs) {
+		wpa_printf(MSG_INFO,
+			   "Skipping mesh recovery for CSA target %d on %s; "
+			   "AP on the same radio owns recovery",
+			   freq, hapd->conf->iface);
+		return true;
+	}
+
 	wpa_printf(MSG_INFO,
 		   "CSA target %d became unavailable, selecting a fresh channel",
 		   freq);
