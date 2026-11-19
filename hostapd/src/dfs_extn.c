@@ -2033,7 +2033,7 @@ void hostapd_bootup_cac_complete_extn(struct hostapd_iface *iface)
 		if(bss->disabled)
 			continue;
 
-		if (hostapd_setup_bss(bss, false, true)) {
+		if (hostapd_setup_bss(bss, i == 0, true)) {
 			wpa_printf(MSG_ERROR,
 				   "Boot-up CAC: failed to set up BSS %s after CAC",
 				   bss->conf->iface);
