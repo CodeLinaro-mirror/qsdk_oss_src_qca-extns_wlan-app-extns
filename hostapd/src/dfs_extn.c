@@ -836,7 +836,7 @@ int hostapd_dfs_prepare_channel_switch_settings(struct hostapd_iface *iface,
 		.eht.cap = &cmode->eht_capab[ieee80211_mode],
 		.uhr.cap = &cmode->uhr_capab[ieee80211_mode],
 		.eht.punct_bitmap = punct_bitmap | iface->radar_bit_pattern,
-		.reg_6g_pwr_mode = iface->conf->he_6ghz_reg_pwr_type,
+		.he_6ghz_reg_pwr_type = iface->conf->he_6ghz_reg_pwr_type,
 		.bandwidth_device = iface->conf->bandwidth_device,
 		.center_freq_device = iface->conf->center_freq_device,
 	};
@@ -1508,7 +1508,7 @@ dfs_build_notify_freq_params(struct hostapd_data *hapd,
 		.eht.cap = &mode->eht_capab[IEEE80211_MODE_AP],
 		.uhr.cap = &mode->uhr_capab[IEEE80211_MODE_AP],
 		.eht.punct_bitmap = hostapd_get_punct_bitmap(hapd),
-		.reg_6g_pwr_mode = iconf->he_6ghz_reg_pwr_type,
+		.he_6ghz_reg_pwr_type = iconf->he_6ghz_reg_pwr_type,
 #ifdef CONFIG_IEEE80211BN
 		.uhr.npca_freq = hostapd_hw_get_freq(
 			hapd, iconf->npca_primary_channel),
@@ -1983,7 +1983,7 @@ int hostapd_dfs_restart_channel_extn(struct hostapd_iface *iface)
 		.eht.cap = &cmode->eht_capab[ieee80211_mode],
 		.uhr.cap = &cmode->uhr_capab[ieee80211_mode],
 		.eht.punct_bitmap = iface->radar_bit_pattern,
-		.reg_6g_pwr_mode = iface->conf->he_6ghz_reg_pwr_type,
+		.he_6ghz_reg_pwr_type = iface->conf->he_6ghz_reg_pwr_type,
 		.bandwidth_device = iface->conf->bandwidth_device,
 		.center_freq_device = iface->conf->center_freq_device,
 	};
