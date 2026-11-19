@@ -40,6 +40,17 @@ int hostapd_cli_cmd_get_esp_extn(struct wpa_ctrl *ctrl, int argc,
 	return wpa_ctrl_command(ctrl, "GET_ESP");
 }
 
+int hostapd_cli_cmd_get_vap_limit_stats_extn(struct wpa_ctrl *ctrl, int argc,
+					     char *argv[])
+{
+	if (argc != 0) {
+		printf("Usage: get_vap_limit_stats\n");
+		return -1;
+	}
+
+	return wpa_ctrl_command(ctrl, "GET_VAP_LIMIT_STATS");
+}
+
 int hostapd_cli_cmd_set_non_prior_penalty_extn(struct wpa_ctrl *ctrl, int argc,
 					       char *argv[])
 {

@@ -10,6 +10,8 @@ struct wpa_ctrl;
 
 int hostapd_cli_cmd_set_esp_extn(struct wpa_ctrl *ctrl, int argc, char *argv[]);
 int hostapd_cli_cmd_get_esp_extn(struct wpa_ctrl *ctrl, int argc, char *argv[]);
+int hostapd_cli_cmd_get_vap_limit_stats_extn(struct wpa_ctrl *ctrl,
+					     int argc, char *argv[]);
 int hostapd_cli_cmd_set_non_prior_penalty_extn(struct wpa_ctrl *ctrl, int argc,
 					       char *argv[]);
 int hostapd_cli_cmd_get_non_prior_penalty_extn(struct wpa_ctrl *ctrl, int argc,
@@ -99,6 +101,8 @@ int _wpa_ctrl_command_large(struct wpa_ctrl *ctrl, const char *cmd, int print);
 		"esp_ppdu_dur 0-255, esp_ba_window 0-7, enable_esp 0-1)" }, \
 	{ "get_esp", hostapd_cli_cmd_get_esp_extn, NULL, \
 		"= get ESP parameters from driver" }, \
+	{ "get_vap_limit_stats", hostapd_cli_cmd_get_vap_limit_stats_extn, NULL, \
+		"= get VAP station-limit refusal count" }, \
 	{ "set_vlp_non_prior_penalty", hostapd_cli_cmd_set_non_prior_penalty_extn, NULL, \
 		"<0-100> = set 6 GHz VLP non-priority channel penalty (%)" }, \
 	{ "get_vlp_non_prior_penalty", hostapd_cli_cmd_get_non_prior_penalty_extn, NULL, \
