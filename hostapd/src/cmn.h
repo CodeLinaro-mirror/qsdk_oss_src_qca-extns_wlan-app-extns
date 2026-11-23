@@ -496,7 +496,8 @@ struct hostapd_data_extn {
 	bool mu_cap_war_override;
 	struct dl_list mu_cap_war_sta_list;
 #endif /* CONFIG_IEEE80211AC */
-	u64 vap_limit_refusals;
+	u32 vap_limit_refusals;
+	u32 oob_probe_req_count;
 	/* Dedup list: STAs for which a trigger event was already sent. */
 	struct dl_list log_trigger_sent;
 };
