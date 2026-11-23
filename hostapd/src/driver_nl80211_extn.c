@@ -987,7 +987,7 @@ static void qca_nl80211_fw_recovery_event_extn(struct i802_bss *bss,
 	struct nlattr *tb[QCA_VENDOR_ATTR_FW_RECOVERY_MAX + 1];
 	struct hostapd_data *hapd = bss->ctx;
 	struct hostapd_iface *iface = hapd ? hapd->iface : NULL;
-	u8 type;
+	u8 type, radio_idx;
 
 	if (!iface)
 		return;
@@ -1000,6 +1000,18 @@ static void qca_nl80211_fw_recovery_event_extn(struct i802_bss *bss,
 	type = nla_get_u8(tb[QCA_VENDOR_ATTR_FW_RECOVERY_EVENT_TYPE]);
 	if (type != QCA_NL80211_VENDOR_FW_RECOVERY_EVENT_RECOVERY_DONE)
 		return;
+
+	radio_idx = nla_get_u8(tb[QCA_WLAN_VENDOR_FW_RECOVERY_RADIO_IDX]);
+	iface = hostapd_afc_find_iface(hapd, radio_idx);
+	if (!iface) {
+		wpa_printf(MSG_DEBUG,
+			   "nl80211: FW recovery: no iface for radio_idx=%u",
+			   radio_idx);
+		return;
+	}
+
+	wpa_printf(MSG_DEBUG,
+		   "nl80211: FW recovery: iface freq=%d", iface->freq);
 
 	if (!hostapd_is_cac_required(iface))
 		return;
