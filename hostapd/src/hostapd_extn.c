@@ -18,6 +18,12 @@
 #include "ap/dfs.h"
 #include "ap/ap_drv_ops.h"
 
+void hostapd_vap_limit_refusal_extn(struct hostapd_data *hapd)
+{
+	if (hapd)
+		hapd->hapd_extn.vap_limit_refusals++;
+}
+
 /**
  * check_40mhz_2g4_bss_snr_below_threshold_extn - Check if a BSS should be
  * ignored in the 40 MHz 2.4 GHz coexistence check due to low SNR

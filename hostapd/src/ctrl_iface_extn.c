@@ -2283,6 +2283,11 @@ hostapd_ctrl_iface_receive_process_extn(struct hostapd_data *hapd,
 	} else if (os_strncmp(buf, "GET_ESP", 7) == 0) {
 		reply_len_extn = hostapd_ctrl_iface_get_esp_extn(hapd, buf + 7, reply,
 								 reply_size);
+	} else if (os_strcmp(buf, "GET_VAP_LIMIT_STATS") == 0) {
+		reply_len_extn = os_snprintf(reply, reply_size,
+					     "vap_limit_refusals=%llu\n",
+					     (unsigned long long)
+					     hapd->hapd_extn.vap_limit_refusals);
 	} else if (os_strncmp(buf, "ECSA_OPCLASS ", 13) == 0) {
 		if (hostapd_ctrl_iface_set_ecsa_opclass_extn(hapd, buf + 13))
 			reply_len_extn = -1;
