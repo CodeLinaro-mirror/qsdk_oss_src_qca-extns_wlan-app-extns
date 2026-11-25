@@ -1215,7 +1215,7 @@ static int hostapd_ctrl_iface_set_channel_extn(struct hostapd_data *hapd,
 		.eht.cap = mode ? &mode->eht_capab[IEEE80211_MODE_AP] : NULL,
 		.uhr.cap = mode ? &mode->uhr_capab[IEEE80211_MODE_AP] : NULL,
 		.eht.punct_bitmap = punct_bitmap,
-		.reg_6g_pwr_mode = hapd->iconf->he_6ghz_reg_pwr_type,
+		.he_6ghz_reg_pwr_type = hapd->iconf->he_6ghz_reg_pwr_type,
 		.bandwidth_device = iface->conf->bandwidth_device,
 		.center_freq_device = iface->conf->center_freq_device,
 	};
@@ -1967,7 +1967,7 @@ hostapd_ctrl_iface_build_target_freq_params_extn(struct hostapd_data *hapd,
 		.he.cap = mode ? &mode->he_capab[IEEE80211_MODE_AP] : NULL,
 		.eht.cap = mode ? &mode->eht_capab[IEEE80211_MODE_AP] : NULL,
 		.uhr.cap = mode ? &mode->uhr_capab[IEEE80211_MODE_AP] : NULL,
-		.reg_6g_pwr_mode = hapd->iconf->he_6ghz_reg_pwr_type,
+		.he_6ghz_reg_pwr_type = hapd->iconf->he_6ghz_reg_pwr_type,
 		.bandwidth_device = iface->conf->bandwidth_device,
 		.center_freq_device = iface->conf->center_freq_device,
 	};
@@ -2283,6 +2283,11 @@ hostapd_ctrl_iface_receive_process_extn(struct hostapd_data *hapd,
 	} else if (os_strncmp(buf, "GET_ESP", 7) == 0) {
 		reply_len_extn = hostapd_ctrl_iface_get_esp_extn(hapd, buf + 7, reply,
 								 reply_size);
+	} else if (os_strcmp(buf, "GET_VAP_LIMIT_STATS") == 0) {
+		reply_len_extn = os_snprintf(reply, reply_size,
+					     "vap_limit_refusals=%llu\n",
+					     (unsigned long long)
+					     hapd->hapd_extn.vap_limit_refusals);
 	} else if (os_strncmp(buf, "ECSA_OPCLASS ", 13) == 0) {
 		if (hostapd_ctrl_iface_set_ecsa_opclass_extn(hapd, buf + 13))
 			reply_len_extn = -1;

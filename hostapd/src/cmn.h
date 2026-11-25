@@ -496,6 +496,7 @@ struct hostapd_data_extn {
 	bool mu_cap_war_override;
 	struct dl_list mu_cap_war_sta_list;
 #endif /* CONFIG_IEEE80211AC */
+	u64 vap_limit_refusals;
 	/* Dedup list: STAs for which a trigger event was already sent. */
 	struct dl_list log_trigger_sent;
 };
@@ -503,6 +504,8 @@ struct hostapd_data_extn {
 struct hapd_interfaces_extn {
 	/* Common BH STA connection state for dependent repeater AP bring-up. */
 	bool bh_sta_connected;
+	/* Current firmware recovery mode across this hostapd process. */
+	u8 ssr_in_progress;
 };
 
 /* NOL IE vendor element encoding/decoding constants */
@@ -2289,6 +2292,10 @@ hostapd_drv_set_vht_11ng_extn(struct hostapd_data *hapd)
 	return 0;
 }
 
+static inline void hostapd_vap_limit_refusal_extn(struct hostapd_data *hapd)
+{
+	return;
+}
 #else
 
 int dfs_get_start_chan_idx(struct hostapd_iface *iface, int *seg1_start,
@@ -3676,6 +3683,8 @@ struct nl80211_wnm_tfs_results {
 	u8 *buf;
 	u16 *len;
 };
+
+void hostapd_vap_limit_refusal_extn(struct hostapd_data *hapd);
 
 #endif /* CONFIG_QCN_EXTN */
 #endif /* CMN_H */
