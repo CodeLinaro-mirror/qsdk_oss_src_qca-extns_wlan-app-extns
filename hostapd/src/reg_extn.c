@@ -681,7 +681,7 @@ int hostapd_validate_current_6ghz_hw_blocklist_extn(
 		.eht.cap = mode ? &mode->eht_capab[IEEE80211_MODE_AP] : NULL,
 		.uhr.cap = mode ? &mode->uhr_capab[IEEE80211_MODE_AP] : NULL,
 		.eht.punct_bitmap = hostapd_get_punct_bitmap(hapd),
-		.reg_6g_pwr_mode = pwr_mode_id,
+		.he_6ghz_reg_pwr_type = pwr_mode_id,
 		.bandwidth_device = iface->conf->bandwidth_device,
 		.center_freq_device = iface->conf->center_freq_device,
 	};

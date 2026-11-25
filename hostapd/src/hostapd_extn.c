@@ -634,7 +634,7 @@ static int regdom_apply_channel(struct hostapd_iface *iface,
 		.uhr.cap = &mode->uhr_capab[IEEE80211_MODE_AP],
 		.eht.punct_bitmap = pp,
 		/* BPM would override later */
-		.reg_6g_pwr_mode = iface->conf->he_6ghz_reg_pwr_type,
+		.he_6ghz_reg_pwr_type = iface->conf->he_6ghz_reg_pwr_type,
 		.bandwidth_device = iface->conf->bandwidth_device,
 		.center_freq_device = iface->conf->center_freq_device,
 	};
