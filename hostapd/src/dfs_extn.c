@@ -2272,6 +2272,7 @@ bool hostapd_bootup_cac_start_extn(struct hostapd_iface *iface)
 	if (bootup_cac_current_channel_has_nol_extn(iface)) {
 		struct hostapd_channel_data *channel;
 		int secondary_channel;
+		u8 op_class, selected_channel;
 		u8 oper_centr_freq_seg0_idx, oper_centr_freq_seg1_idx;
 		u8 oper_chwidth = hostapd_get_oper_chwidth(iface->conf);
 		int channel_type = DFS_ANY_CHANNEL_EXTN;
@@ -2286,9 +2287,21 @@ bool hostapd_bootup_cac_start_extn(struct hostapd_iface *iface)
 							 &oper_chwidth,
 							 &channel_type);
 		if (channel) {
+			if (ieee80211_freq_to_channel_ext(channel->freq,
+							 secondary_channel, oper_chwidth,
+							 &op_class, &selected_channel) ==
+			    NUM_HOSTAPD_MODES) {
+				wpa_printf(MSG_ERROR,
+					   "Boot-up CAC: NOL invalid fallback frequency %d MHz",
+					   channel->freq);
+				return false;
+			}
 			wpa_printf(MSG_DEBUG,
 				   "Boot-up CAC: NOL fallback channel %d MHz (chan=%d width=%d)",
 				   channel->freq, channel->chan, oper_chwidth);
+			wpa_printf(MSG_DEBUG, "Update op_class %d->%d",
+				   iface->conf->op_class, op_class);
+			iface->conf->op_class = op_class;
 			iface->freq = channel->freq;
 			iface->conf->channel = channel->chan;
 			iface->conf->secondary_channel = secondary_channel;
