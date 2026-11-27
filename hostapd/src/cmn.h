@@ -973,6 +973,9 @@ struct hostapd_iface_extn {
 	/* CAC was running when country change was detected.  The disable has
 	 * been done; enable is deferred until DFS_CAC_ABORTED is received. */
 	bool country_change_post_cac_abort;
+	/* Companion mesh VAP was stopped during DFS no-channel recovery and
+	 * should be restarted once the AP becomes operational again. */
+	bool dfs_mesh_recovery_pending;
 
 	struct hostapd_hw_modes_extn mode_extn;
 };

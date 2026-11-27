@@ -2009,6 +2009,8 @@ int hostapd_dfs_restart_channel_extn(struct hostapd_iface *iface)
  */
 void hostapd_bootup_cac_complete_extn(struct hostapd_iface *iface)
 {
+	int ret;
+
 	hostapd_set_state(iface, HAPD_IFACE_ENABLED);
 	wpa_msg(iface->bss[0]->msg_ctx, MSG_INFO, AP_EVENT_ENABLED);
 
@@ -2042,7 +2044,9 @@ void hostapd_bootup_cac_complete_extn(struct hostapd_iface *iface)
 		bss->reenable = REENABLE_NONE;
 	}
 
-	ieee802_11_set_beacons(iface);
+	ret = ieee802_11_set_beacons(iface);
+	if (!ret)
+		hostapd_ubus_mesh_reenable_if_pending(iface);
 }
 
 /**
