@@ -40,6 +40,17 @@ int hostapd_cli_cmd_get_esp_extn(struct wpa_ctrl *ctrl, int argc,
 	return wpa_ctrl_command(ctrl, "GET_ESP");
 }
 
+int hostapd_cli_cmd_get_oob_probe_req_stats_extn(struct wpa_ctrl *ctrl, int argc,
+						 char *argv[])
+{
+	if (argc != 0) {
+		printf("Usage: get_oob_probe_req_stats\n");
+		return -1;
+	}
+
+	return wpa_ctrl_command(ctrl, "GET oob_probe_req_count");
+}
+
 int hostapd_cli_cmd_get_vap_limit_stats_extn(struct wpa_ctrl *ctrl, int argc,
 					     char *argv[])
 {
