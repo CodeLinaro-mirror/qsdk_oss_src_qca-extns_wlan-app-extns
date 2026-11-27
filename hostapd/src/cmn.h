@@ -306,6 +306,9 @@ struct  hostapd_sta_add_params_extn {
 	bool qcn_node;
 	/* Board ID from QCN IE attr 0x10 (2-byte LE PCI device ID); 0 if absent. */
 	u16 board_id;
+	/* AP-side Multi-AP backhaul STA marker from the assoc request. */
+	bool multi_ap_mesh_node;
+	bool multi_ap_mesh_node_valid;
 };
 
 struct sta_info_extn {
@@ -350,6 +353,9 @@ struct sta_info_extn {
 	bool qcn_node;
 	/* Board ID from QCN IE attr 0x10 (2-byte LE PCI device ID); 0 if absent. */
 	u16 board_id;
+	/* AP-side Multi-AP backhaul STA marker from the assoc request. */
+	bool multi_ap_mesh_node;
+	bool multi_ap_mesh_node_valid;
 	/*
 	 * wds_ie_active - WDS IE active state flag
 	 *

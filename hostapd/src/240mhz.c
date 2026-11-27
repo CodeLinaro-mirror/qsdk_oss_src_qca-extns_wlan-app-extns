@@ -567,6 +567,9 @@ void hostapd_copy_sta_add_params_extn(struct hostapd_sta_add_params_extn
 	 */
 	params_extn->higher_vhtmcs_supp = sta_extn->higher_vhtmcs_supp;
 	params_extn->he_cap_info_internal = sta_extn->he_cap_info_internal;
+	params_extn->multi_ap_mesh_node = sta_extn->multi_ap_mesh_node;
+	params_extn->multi_ap_mesh_node_valid =
+		sta_extn->multi_ap_mesh_node_valid;
 }
 
 bool hostapd_dfs_get_valid_punc_bitmap_extn(int chan_freq,

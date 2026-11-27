@@ -605,6 +605,11 @@ void hostapd_set_sta_vht_mcs10_11_and_he_cap_internal_extn(struct hostapd_data *
 	if (!sta)
 		return;
 
+	/* hostapd parsed the Multi-AP bit into WLAN_STA_MULTI_AP. */
+	sta->sta_extn.multi_ap_mesh_node =
+		!!(sta->flags & WLAN_STA_MULTI_AP);
+	sta->sta_extn.multi_ap_mesh_node_valid = true;
+
 	supp = sta->sta_extn.higher_vhtmcs_supp ? 1 : 0;
 	he_cap_internal = sta->sta_extn.he_cap_info_internal;
 
