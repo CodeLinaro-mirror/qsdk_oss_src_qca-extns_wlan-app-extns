@@ -117,11 +117,10 @@ int hostapd_get_6g_chan_list_extn(struct hostapd_iface *iface,
 			ret = len;
 			for (c = 0; c < num_chan[p][b]; c++) {
 				ret = os_snprintf(buf + len, buflen - len,
-						  "channel: %d cf: %d pb: %d psd: %d eirp: %d\n",
+						  "channel: %d cf: %d pb: %d eirp: %d\n",
 						  list_6g[p][b][c].chan,
 						  centre_freq[p][b][c],
 						  list_6g[p][b][c].punct_bitmap,
-						  list_6g[p][b][c].psd_power,
 						  list_6g[p][b][c].eirp_power);
 				if (!os_snprintf_error(buflen - len, ret))
 					len += ret;
