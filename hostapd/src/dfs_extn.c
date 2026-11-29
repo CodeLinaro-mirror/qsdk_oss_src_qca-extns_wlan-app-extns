@@ -1995,6 +1995,13 @@ int hostapd_dfs_restart_channel_extn(struct hostapd_iface *iface)
 	        return err;
 	}
 
+	if (!iface->iface_extn.dfs_mesh_recovery_pending &&
+	    hostapd_ubus_mesh_set_state(iface, true) > 0) {
+		iface->iface_extn.dfs_mesh_recovery_pending = true;
+		wpa_printf(MSG_INFO,
+			   "%s: stopped companion mesh VAP before AP DFS recovery on %s",
+			   __func__, iface->phy);
+	}
 	hostapd_switch_channel_fallback(iface, &freq_params);
 
 	return 0;
