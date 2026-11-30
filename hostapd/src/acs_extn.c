@@ -1827,6 +1827,8 @@ acs_handle_channel_change_extn(struct hostapd_iface *iface,
 			wpa_printf(MSG_ERROR, "Rptr BH STA is connected, "
 				   "discard ACS channel switch");
 			iface->iface_extn.dynamic_acs_action = DYNAMIC_ACS_DISABLE;
+			hostapd_dcs_restore_extn(iface,
+				"ACS channel switch discarded (BH STA)");
 			return 0;
 		}
 	}
