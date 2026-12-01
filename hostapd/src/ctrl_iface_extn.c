@@ -2285,8 +2285,7 @@ hostapd_ctrl_iface_receive_process_extn(struct hostapd_data *hapd,
 								 reply_size);
 	} else if (os_strcmp(buf, "GET_VAP_LIMIT_STATS") == 0) {
 		reply_len_extn = os_snprintf(reply, reply_size,
-					     "vap_limit_refusals=%llu\n",
-					     (unsigned long long)
+					     "vap_limit_refusals=%u\n",
 					     hapd->hapd_extn.vap_limit_refusals);
 	} else if (os_strncmp(buf, "ECSA_OPCLASS ", 13) == 0) {
 		if (hostapd_ctrl_iface_set_ecsa_opclass_extn(hapd, buf + 13))
@@ -2977,6 +2976,12 @@ int hostapd_ctrl_iface_get_extn(struct hostapd_data *hapd, char *cmd,
 	} else if (os_strcasecmp(cmd, "wds_ie") == 0) {
 		res = os_snprintf(buf, buflen, "wds_ie=%d\n",
 				  hapd->conf->bss_extn.wds_ie);
+		if (os_snprintf_error(buflen, res))
+			return -1;
+		return res;
+	} else if (os_strcasecmp(cmd, "oob_probe_req_count") == 0) {
+		res = os_snprintf(buf, buflen, "oob_probe_req_count=%u\n",
+				  hapd->hapd_extn.oob_probe_req_count);
 		if (os_snprintf_error(buflen, res))
 			return -1;
 		return res;

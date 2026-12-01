@@ -12,6 +12,8 @@ int hostapd_cli_cmd_set_esp_extn(struct wpa_ctrl *ctrl, int argc, char *argv[]);
 int hostapd_cli_cmd_get_esp_extn(struct wpa_ctrl *ctrl, int argc, char *argv[]);
 int hostapd_cli_cmd_get_vap_limit_stats_extn(struct wpa_ctrl *ctrl,
 					     int argc, char *argv[]);
+int hostapd_cli_cmd_get_oob_probe_req_stats_extn(struct wpa_ctrl *ctrl,
+						 int argc, char *argv[]);
 int hostapd_cli_cmd_set_non_prior_penalty_extn(struct wpa_ctrl *ctrl, int argc,
 					       char *argv[]);
 int hostapd_cli_cmd_get_non_prior_penalty_extn(struct wpa_ctrl *ctrl, int argc,
@@ -103,6 +105,8 @@ int _wpa_ctrl_command_large(struct wpa_ctrl *ctrl, const char *cmd, int print);
 		"= get ESP parameters from driver" }, \
 	{ "get_vap_limit_stats", hostapd_cli_cmd_get_vap_limit_stats_extn, NULL, \
 		"= get VAP station-limit refusal count" }, \
+	{ "get_oob_probe_req_stats", hostapd_cli_cmd_get_oob_probe_req_stats_extn, NULL, \
+		"= get out-of-band probe request count for this BSS" }, \
 	{ "set_vlp_non_prior_penalty", hostapd_cli_cmd_set_non_prior_penalty_extn, NULL, \
 		"<0-100> = set 6 GHz VLP non-priority channel penalty (%)" }, \
 	{ "get_vlp_non_prior_penalty", hostapd_cli_cmd_get_non_prior_penalty_extn, NULL, \

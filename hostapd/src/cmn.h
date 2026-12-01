@@ -496,7 +496,8 @@ struct hostapd_data_extn {
 	bool mu_cap_war_override;
 	struct dl_list mu_cap_war_sta_list;
 #endif /* CONFIG_IEEE80211AC */
-	u64 vap_limit_refusals;
+	u32 vap_limit_refusals;
+	u32 oob_probe_req_count;
 	/* Dedup list: STAs for which a trigger event was already sent. */
 	struct dl_list log_trigger_sent;
 };
@@ -972,6 +973,9 @@ struct hostapd_iface_extn {
 	/* CAC was running when country change was detected.  The disable has
 	 * been done; enable is deferred until DFS_CAC_ABORTED is received. */
 	bool country_change_post_cac_abort;
+	/* Companion mesh VAP was stopped during DFS no-channel recovery and
+	 * should be restarted once the AP becomes operational again. */
+	bool dfs_mesh_recovery_pending;
 
 	struct hostapd_hw_modes_extn mode_extn;
 };

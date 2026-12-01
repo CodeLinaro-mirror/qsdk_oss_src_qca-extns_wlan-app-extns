@@ -37,6 +37,12 @@ static int wpas_get_radio_idx_for_freq(struct wpa_supplicant *wpa_s, int freq,
 
 int wpas_set_he_mcs_12_13_peer_cap_extn(struct wpa_supplicant *wpa_s, int freq)
 {
+#ifdef RDK_ONEWIFI
+	/* RDK HAL driver ops do not use native nl80211 private data. */
+	if (!wpa_s || wpa_s->driver != &wpa_driver_nl80211_ops)
+		return -1;
+#endif /* RDK_ONEWIFI */
+
 	struct wpa_supplicant_extn *wpas_extn = &wpa_s->wpas_extn;
 	u8 radio_idx;
 
@@ -56,6 +62,12 @@ int wpas_set_he_mcs_12_13_peer_cap_extn(struct wpa_supplicant *wpa_s, int freq)
 
 int wpas_set_he_mcs_12_13_cap_extn(struct wpa_supplicant *wpa_s, int freq)
 {
+#ifdef RDK_ONEWIFI
+	/* RDK HAL driver ops do not use native nl80211 private data. */
+	if (!wpa_s || wpa_s->driver != &wpa_driver_nl80211_ops)
+		return -1;
+#endif /* RDK_ONEWIFI */
+
 	struct wpa_supplicant_extn *wpas_extn = &wpa_s->wpas_extn;
 	u16 radio_cap = 0;
 	u8 radio_idx;
@@ -79,6 +91,12 @@ int wpas_set_he_mcs_12_13_cap_extn(struct wpa_supplicant *wpa_s, int freq)
 
 int wpas_set_board_id_extn(struct wpa_supplicant *wpa_s)
 {
+#ifdef RDK_ONEWIFI
+	/* RDK HAL driver ops do not use native nl80211 private data. */
+	if (!wpa_s || wpa_s->driver != &wpa_driver_nl80211_ops)
+		return -1;
+#endif /* RDK_ONEWIFI */
+
 	struct wpa_supplicant_extn *wpas_extn = &wpa_s->wpas_extn;
 	u16 board_id = 0;
 
@@ -230,6 +248,12 @@ void wpas_drv_set_peer_vht_mcs10_11_and_he_cap_internal_extn(
 		struct wpa_supplicant *wpa_s,
 		const u8 *ies, size_t ies_len)
 {
+#ifdef RDK_ONEWIFI
+	/* RDK HAL driver ops do not use native nl80211 private data. */
+	if (!wpa_s || wpa_s->driver != &wpa_driver_nl80211_ops)
+		return;
+#endif /* RDK_ONEWIFI */
+
 	struct ieee802_11_elems elems;
 	u8 vht_supp = 0;
 	u32 he_cap_internal = 0;
