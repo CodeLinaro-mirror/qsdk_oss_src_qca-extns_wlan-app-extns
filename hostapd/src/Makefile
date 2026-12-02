@@ -65,7 +65,9 @@ endif
 
 ifdef CONFIG_EXTERNAL_PLUGIN
 CFLAGS += -DHOSTAPD_EXTERNAL_PLUGIN
+ifneq ($(CONFIG_TARGET_ipq95xx_generic_QSDK_MinEntOpen),y)
 CFLAGS += -DHOSTAPD_EXTERNAL_PLUGIN_TESTAPP
+endif
 OBJS += qcn_extns/hostapd_if_eloop.o
 OBJS += qcn_extns/hostapd_if_plugin.o
 endif
