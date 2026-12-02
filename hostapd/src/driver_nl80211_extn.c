@@ -2251,6 +2251,86 @@ fail:
 	return -ENOBUFS;
 }
 
+static int nl80211_get_board_id_handler(struct nl_msg *msg, void *arg)
+{
+	u16 *board_id = arg;
+	struct genlmsghdr *gnlh = nlmsg_data(nlmsg_hdr(msg));
+	struct nlattr *tb[NL80211_ATTR_MAX + 1];
+	struct nlattr *tb_vendor[QCA_WLAN_VENDOR_ATTR_CONFIG_MAX + 1];
+	struct nlattr *data_attr;
+
+	nla_parse(tb, NL80211_ATTR_MAX, genlmsg_attrdata(gnlh, 0),
+		  genlmsg_attrlen(gnlh, 0), NULL);
+
+	if (!tb[NL80211_ATTR_VENDOR_DATA])
+		return NL_SKIP;
+
+	if (nla_parse_nested(tb_vendor, QCA_WLAN_VENDOR_ATTR_CONFIG_MAX,
+			     tb[NL80211_ATTR_VENDOR_DATA], NULL))
+		return NL_SKIP;
+
+	data_attr = tb_vendor[QCA_WLAN_VENDOR_ATTR_CONFIG_GENERIC_DATA];
+	if (!data_attr || nla_len(data_attr) < (int)sizeof(u16))
+		return NL_SKIP;
+
+	*board_id = *(u16 *)nla_data(data_attr);
+	return NL_SKIP;
+}
+
+void nl80211_get_board_id_extn(void *priv, u16 *board_id)
+{
+	struct i802_bss *bss = priv;
+	struct wpa_driver_nl80211_data *drv = NULL;
+	struct nl_msg *msg;
+	struct nlattr *params;
+	u16 id = 0;
+	int ret;
+
+	*board_id = 0;
+
+	if (!bss) {
+		wpa_printf(MSG_ERROR,
+			   "nl80211: get_board_id with no driver handle");
+		return;
+	}
+
+	drv = bss->drv;
+
+	msg = nl80211_bss_msg(bss, 0, NL80211_CMD_VENDOR);
+	if (!msg)
+		return;
+
+	if (nla_put_u32(msg, NL80211_ATTR_VENDOR_ID, OUI_QCA) ||
+	    nla_put_u32(msg, NL80211_ATTR_VENDOR_SUBCMD,
+			QCA_NL80211_VENDOR_SUBCMD_GET_WIFI_CONFIGURATION))
+		goto fail;
+
+	params = nla_nest_start(msg, NL80211_ATTR_VENDOR_DATA);
+	if (!params)
+		goto fail;
+
+	if (nla_put_u32(msg, QCA_WLAN_VENDOR_ATTR_CONFIG_GENERIC_COMMAND,
+			QCA_NL80211_VENDOR_SUBCMD_QCN_BOARD_ID_SUPP)) {
+		nla_nest_end(msg, params);
+		goto fail;
+	}
+
+	nla_nest_end(msg, params);
+	ret = send_and_recv_resp(drv, msg,
+				 nl80211_get_board_id_handler, &id);
+	if (ret) {
+		wpa_printf(MSG_DEBUG,
+			   "nl80211: GET_BOARD_ID failed: %d (%s)",
+			   ret, strerror(-ret));
+		return;
+	}
+
+	*board_id = id;
+	return;
+fail:
+	nlmsg_free(msg);
+}
+
 int nl80211_disable_opclass_chans_extn(void *priv, u8 link_id, u8 is_disable, u8 opclass,
 				       const u8 *chan_list, size_t chan_count)
 {
