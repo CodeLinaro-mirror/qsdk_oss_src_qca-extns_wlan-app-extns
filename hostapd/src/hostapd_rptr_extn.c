@@ -55,7 +55,7 @@ void hostapd_csa_bitmap_update_extn(struct hostapd_iface *iface, int freq)
  * @iface: Hostapd interface whose links are undergoing CSA/CAC
  * @status: ACS status
  *
- * Check if all ML partner links have completed ACS, and if so sends
+ * Check if all configured interfaces have completed ACS, and if so sends
  * notification to wpa_supplicant to start Repeater STA scan.
  */
 void hostapd_ml_acs_check_and_notify(struct hostapd_iface *iface, bool status)
@@ -63,7 +63,7 @@ void hostapd_ml_acs_check_and_notify(struct hostapd_iface *iface, bool status)
 	struct hostapd_data *hapd = iface->bss[0];
 	int i, num_ap_with_acs_done = 0;
 
-	wpa_printf(MSG_DEBUG, "ACS: Checking ACS status across all ML partner links");
+	wpa_printf(MSG_DEBUG, "ACS: Checking ACS status across all configured interfaces");
 
 	if (status)
 		iface->iface_extn.acs_success = true;
@@ -72,7 +72,7 @@ void hostapd_ml_acs_check_and_notify(struct hostapd_iface *iface, bool status)
 
 	num_ap_with_acs_done++;
 
-	/* Check all other ML partner interfaces */
+	/* Check all other configured interfaces */
 	for (i = 0; i < hapd->iface->interfaces->count; i++) {
 		struct hostapd_iface *h =
 			hapd->iface->interfaces->iface[i];
@@ -83,26 +83,23 @@ void hostapd_ml_acs_check_and_notify(struct hostapd_iface *iface, bool status)
 			continue;
 		}
 
-		if (hostapd_is_ml_partner(hapd, h_hapd)) {
-			/* Count interfaces that have status (success or failure) */
-			if (h_hapd->iface->iface_extn.acs_success ||
-			    h_hapd->iface->iface_extn.acs_failed) {
-				num_ap_with_acs_done++;
-				wpa_printf(MSG_DEBUG, "ACS: ML partner %s has ACS done (status=%d)",
-					   h_hapd->conf->iface,
-				           h_hapd->iface->iface_extn.acs_success
-					   ? h_hapd->iface->iface_extn.acs_success
-					   : h_hapd->iface->iface_extn.acs_failed);
-			}
+		/* Count interfaces that have status (success or failure) */
+		if (h->iface_extn.acs_success || h->iface_extn.acs_failed) {
+			num_ap_with_acs_done++;
+			wpa_printf(MSG_DEBUG, "ACS: Interface %s has ACS done (status=%d)",
+				   h_hapd->conf->iface,
+				   h->iface_extn.acs_success
+				   ? h->iface_extn.acs_success
+				   : h->iface_extn.acs_failed);
 		}
 	}
 
-	wpa_printf(MSG_DEBUG, "ACS: Total ML partners with ACS done: %d, Total interfaces: %zu",
+	wpa_printf(MSG_DEBUG, "ACS: Total interfaces with ACS done: %d, Total interfaces: %zu",
 			num_ap_with_acs_done, hapd->iface->interfaces->count);
 
-	/* If all ML partner links have completed ACS, send notification */
+	/* If all configured interfaces have completed ACS, send notification */
 	if (num_ap_with_acs_done == hapd->iface->interfaces->count) {
-		wpa_printf(MSG_DEBUG, "ACS: All ML partner links have completed ACS, sending notification");
+		wpa_printf(MSG_DEBUG, "ACS: All configured interfaces have completed ACS, sending notification");
 #ifdef CONFIG_HOSTAPD_SRC_DIR
 		if (!hostapd_is_bh_sta_connecting_or_connected_extn(iface))
 			hostapd_ucode_notify_acs_completed(iface, 1);
