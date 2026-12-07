@@ -973,9 +973,6 @@ struct hostapd_iface_extn {
 
 	/* Regulatory: interface waiting for regulatory domain update for AFC. */
 	bool is_waiting_for_afc_regd;
-	/* Regulatory: interface forced to NO_IR due to regulatory constraint.
-	 * Recovery attempted on the next REGDOM_SET_BY_DRIVER event. */
-	bool is_regdom_forced_down;
 	/* CAC was running when country change was detected.  The disable has
 	 * been done; enable is deferred until DFS_CAC_ABORTED is received. */
 	bool country_change_post_cac_abort;

@@ -857,10 +857,9 @@ void hostapd_ind_rptr_country_change_ap_enable(void *eloop_ctx,
 	    iface->state != HAPD_IFACE_NO_IR) {
 		/* Already recovered elsewhere. */
 		wpa_printf(MSG_INFO,
-			   "REGDOM: ind-RE %s already recovered (state=%d forced=%d), skipping deferred enable",
+			   "REGDOM: ind-RE %s already recovered (state=%d), skipping deferred enable",
 			   iface->conf->bss[0]->iface,
-			   iface->state,
-			   iface->iface_extn.is_regdom_forced_down);
+			   iface->state);
 		return;
 	}
 
@@ -950,7 +949,6 @@ static void hostapd_regdom_force_disable_iface(struct hostapd_iface *iface,
 		return;
 	}
 
-	iface->iface_extn.is_regdom_forced_down = true;
 	wpa_printf(MSG_INFO,
 		   "REGDOM: parking %s to NO_IR (%s)",
 		   iface->conf->bss[0]->iface, reason);
@@ -1102,69 +1100,12 @@ static int hostapd_country_change_handle(struct hostapd_iface *iface)
 	return hostapd_country_change_do_enable(iface);
 }
 
-static int hostapd_regdom_restore_iface(struct hostapd_iface *iface)
-{
-	int ret;
-	struct hostapd_freq_params freq_params;
-
-	if (!iface->iface_extn.is_regdom_forced_down)
-		return 0;
-
-	if (iface->state != HAPD_IFACE_NO_IR) {
-		/* Already recovered elsewhere. */
-		iface->iface_extn.is_regdom_forced_down = false;
-		return 0;
-	}
-
-	ret = hostapd_country_change_select_channel(iface, &freq_params);
-	if (ret < 0) {
-		wpa_printf(MSG_DEBUG,
-			   "REGDOM: still no valid channel for %s, staying in NO_IR",
-			   iface->conf->bss[0]->iface);
-		return 0;
-	}
-
-	if (ret == 1) {
-		wpa_printf(MSG_INFO,
-			   "REGDOM: Applying new channel before enable");
-		ret = hostapd_change_config_freq(iface->bss[0], iface->conf,
-						 &freq_params, NULL);
-		if (ret) {
-			wpa_printf(MSG_ERROR, "REGDOM: failed to apply new config");
-			return ret;
-		}
-	}
-
-	iface->iface_extn.is_regdom_forced_down = false;
-
-	ret = hostapd_country_change_do_enable(iface);
-	if (ret)
-		wpa_printf(MSG_ERROR,
-			   "REGDOM: failed to re-enable %s after restore (%d)",
-			   iface->conf->bss[0]->iface, ret);
-
-	return ret;
-}
-
 
 int hostapd_handle_regchannel_update_extn(struct hostapd_iface *iface, bool afc_regd)
 {
 	char prev_country[3];
-	bool regdom_reenable = iface->iface_extn.is_regdom_forced_down;
 	bool same_country;
 	int i, ret;
-
-	if (!iface->freq) {
-		ret = configured_fixed_chan_to_freq_helper(iface);
-		if (ret) {
-			wpa_printf(MSG_ERROR,
-				   "REGDOM: configured channel invalid for %s (%d)",
-				   iface->conf->bss[0]->iface, ret);
-			hostapd_regdom_force_disable_iface(iface,
-							   "configured channel invalid");
-			return ret;
-		}
-	}
 
 	os_memcpy(prev_country, iface->conf->country, sizeof(prev_country));
 	for (i = 0; i < iface->num_bss; i++) {
@@ -1181,19 +1122,28 @@ int hostapd_handle_regchannel_update_extn(struct hostapd_iface *iface, bool afc_
 				   "REGDOM: same-country AFC update on %s; "
 				   "deferring country-change handling",
 				   iface->conf->bss[0]->iface);
-			goto regdom_update_done;
+			return 0; /* nothing to do */
 		}
 		if (regdom_subchans_valid(iface)) {
-			wpa_printf(MSG_DEBUG,
-				   "REGDOM: same-country update on %s; current "
-				   "channels valid, deferring country-change handling",
+			if (is_5ghz_freq(iface->freq) && hostapd_is_cac_required(iface)) {
+				wpa_printf(MSG_INFO,
+					   "REGDOM: same-country update on %s; current "
+					   "channels valid but CAC required, handling "
+					   "country change",
+					   iface->conf->bss[0]->iface);
+			} else {
+				wpa_printf(MSG_DEBUG,
+					   "REGDOM: same-country update on %s; current "
+					   "channels valid, deferring country-change handling",
+					   iface->conf->bss[0]->iface);
+				return 0; /* nothing to do */
+			}
+		} else {
+			wpa_printf(MSG_INFO,
+				   "REGDOM: same-country update on %s; current channels "
+				   "invalid, handling country change",
 				   iface->conf->bss[0]->iface);
-			goto regdom_update_done;
 		}
-		wpa_printf(MSG_INFO,
-			   "REGDOM: same-country update on %s; current channels "
-			   "invalid, handling country change",
-			   iface->conf->bss[0]->iface);
 	} else {
 		wpa_printf(MSG_INFO,
 			   "REGDOM: country changed %c%c -> %c%c on %s; "
@@ -1205,17 +1155,6 @@ int hostapd_handle_regchannel_update_extn(struct hostapd_iface *iface, bool afc_
 
 	ret = hostapd_country_change_handle(iface);
 	return ret ? ret : 1;
-
-regdom_update_done:
-	if (regdom_reenable) {
-		wpa_printf(MSG_DEBUG,
-			   "REGDOM: restoring forced-down iface %s",
-			   iface->conf->bss[0]->iface);
-		ret = hostapd_regdom_restore_iface(iface);
-		return ret ? ret : 1;
-	}
-
-	return 0;
 }
 
 bool hostapd_regdom_bringup_failed_extn(struct hostapd_iface *iface)
@@ -1229,7 +1168,6 @@ bool hostapd_regdom_bringup_failed_extn(struct hostapd_iface *iface)
 	wpa_printf(MSG_INFO,
 		   "REGDOM: bring-up failed for %s, parking to NO_IR for recovery on next country change",
 		   iface->conf->bss[0]->iface);
-	iface->iface_extn.is_regdom_forced_down = true;
 	hostapd_set_no_ir_state(iface);
 	return true;
 }
