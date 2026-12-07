@@ -1837,7 +1837,16 @@ acs_handle_channel_change_extn(struct hostapd_iface *iface,
 
 	/* Notify wpa_supplicant to resume scans on success and channel change requested */
 	hostapd_ml_acs_check_and_notify(iface, 1);
+#ifdef RDK_ONEWIFI
+	if (is_24ghz_freq(chan->freq) &&
+	    hostapd_get_oper_chwidth(iface->conf) == CONF_OPER_CHWIDTH_USE_HT)
+		chan->extn.secondary_channel = iface->conf->secondary_channel;
 
+	wpa_printf(MSG_DEBUG,
+		   "ACS: CSA target freq=%d secondary_channel=%d oper_bw=%d",
+		   chan->freq, chan->extn.secondary_channel,
+		   hostapd_get_oper_chwidth(iface->conf));
+#endif
 	if (hostapd_is_bh_sta_connecting_or_connected_extn(iface)) {
 		if (iface->conf->conf_extn.rptr_allow_chan_sw) {
 			wpa_printf(MSG_DEBUG, "Rptr BH STA is connected, "
