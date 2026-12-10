@@ -382,21 +382,74 @@ fail:
 	return -EINVAL;
 }
 
-/* This function sends a NL message only if extension parameters exist;
- * otherwise it just returns.
- */
+/* Send the AP peer marker before the station add reaches mac80211. */
+static int nl80211_set_multi_ap_mesh_node_extn(
+	struct i802_bss *bss, const u8 *peer_addr, bool mesh_node)
+{
+	struct wpa_driver_nl80211_data *drv;
+	struct nl_msg *msg;
+	struct nlattr *config;
+	int ret;
 
+	if (!bss || !bss->drv || !peer_addr)
+		return -EINVAL;
+
+	drv = bss->drv;
+	msg = nl80211_bss_msg(bss, 0, NL80211_CMD_VENDOR);
+	if (!msg)
+		return -ENOMEM;
+
+	if (nla_put_u32(msg, NL80211_ATTR_VENDOR_ID, OUI_QCA) ||
+	    nla_put_u32(msg, NL80211_ATTR_VENDOR_SUBCMD,
+			QCA_NL80211_VENDOR_SUBCMD_SET_WIFI_CONFIGURATION))
+		goto fail;
+
+	config = nla_nest_start(msg, NL80211_ATTR_VENDOR_DATA);
+	if (!config)
+		goto fail;
+
+	if (nla_put(msg, QCA_WLAN_VENDOR_ATTR_CONFIG_PEER_MAC,
+		    ETH_ALEN, peer_addr) ||
+	    nla_put_u8(msg,
+		       QCA_WLAN_VENDOR_ATTR_CONFIG_MULTI_AP_MESH_NODE,
+		       mesh_node)) {
+		nla_nest_end(msg, config);
+		goto fail;
+	}
+
+	nla_nest_end(msg, config);
+	ret = send_and_recv_cmd(drv, msg);
+	if (ret)
+		wpa_printf(MSG_WARNING,
+			   "nl80211: Failed to set Multi-AP peer marker: %d (%s)",
+			   ret, strerror(-ret));
+	return ret;
+
+fail:
+	nlmsg_free(msg);
+	return -ENOBUFS;
+}
+
+/* Send nl80211 extension parameters before the station add. */
 void wpa_driver_nl80211_sta_add_extn(void *priv,
 				     struct hostapd_sta_add_params *params)
 {
 	struct i802_bss *bss = priv;
-	struct wpa_driver_nl80211_data *drv = bss->drv;
+	struct wpa_driver_nl80211_data *drv;
 	struct ieee80211_240mhz_vendor_oper_extn *oper;
 	struct nl_msg *msg;
 	struct nlattr *attr;
 	int ret;
 
-	/*currently added only for 240mhz operation*/
+	if (!bss || !bss->drv || !params)
+		return;
+
+	drv = bss->drv;
+	if (params->params_extn.multi_ap_mesh_node_valid &&
+	    drv->nlmode == NL80211_IFTYPE_AP)
+		nl80211_set_multi_ap_mesh_node_extn(
+			bss, params->addr,
+			params->params_extn.multi_ap_mesh_node);
 
 	if (!params->params_extn.params_240mhz.eht_240mhz_capab)
 		return;
