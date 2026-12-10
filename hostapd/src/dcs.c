@@ -1868,6 +1868,8 @@ void hostapd_dcs_intf_event_extn(struct hostapd_data *hapd,
 		} else {
 			wpa_printf(MSG_ERROR, "Rptr BH STA is connected, "
 				   "discard DCS channel switch");
+			hostapd_dcs_restore_extn(iface,
+				"DCS channel switch discarded (BH STA)");
 			return;
 		}
 	}

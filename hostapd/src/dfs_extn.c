@@ -122,17 +122,6 @@ void hostapd_ignorecac_init_iface_extn(struct hostapd_iface *iface)
 	iface->iface_extn.ignorecac = iface->conf->conf_extn.ignorecac;
 }
 
-bool hostapd_ignorecac_should_skip_cac_extn(struct hostapd_iface *iface)
-{
-	return false;
-}
-
-void
-hostapd_ignorecac_update_freq_params_extn(struct hostapd_iface *iface,
-					  struct hostapd_freq_params *freq_params)
-{
-}
-
 bool hostapd_ignorecac_handle_dfs_extn(struct hostapd_iface *iface,
 				       int start_idx, int n_chans)
 {
@@ -156,82 +145,9 @@ bool hostapd_ignorecac_handle_dfs_extn(struct hostapd_iface *iface,
 	 */
 	for (i = 0; i < n_chans && start_idx + i < mode->num_channels;
 	     i++) {
-		set_dfs_state_freq(iface,
-				   mode->channels[start_idx + i].freq,
+		set_dfs_state_freq(iface, mode->channels[start_idx + i].freq,
 				   HOSTAPD_CHAN_DFS_AVAILABLE);
 	}
-
-	return true;
-}
-
-void hostapd_ignorecac_switch_channel_extn(struct hostapd_data *hapd,
-					   struct csa_settings *settings)
-{
-	struct hostapd_channel_data *chan;
-
-	if (!hapd || !settings || !hapd->iface || !hapd->iface->conf ||
-	    !hapd->iface->iface_extn.ignorecac)
-		return;
-
-	chan = hapd->iface->current_mode ?
-		hw_get_channel_freq(hapd->iface->current_mode->mode,
-				    settings->freq_params.freq, NULL,
-				    hapd->iface->hw_features,
-				    hapd->iface->num_hw_features) : NULL;
-	if (chan && (chan->flag & HOSTAPD_CHAN_RADAR)) {
-		settings->freq_params.skip_cac = 1;
-		wpa_printf(MSG_DEBUG,
-			   "CSA: IGNORECAC is set - requesting driver skip CAC for freq=%d",
-			   settings->freq_params.freq);
-	}
-}
-
-bool hostapd_ignorecac_chan_switch_complete_extn(struct hostapd_data *hapd,
-						 u8 power_mode_6ghz,
-						 int width, int width_device,
-						 int is_dfs)
-{
-	int freq;
-	int dfs_width;
-	int center_freq1;
-	bool device_params_present;
-
-	if (!hapd || !hapd->iface || !hapd->iface->conf || !hapd->iconf ||
-	    !hapd->iface->iface_extn.ignorecac)
-		return false;
-
-	freq = hapd->iface->freq;
-	device_params_present = hapd->iconf->center_freq_device &&
-		width_device &&
-		width_device != width &&
-		hapd->iconf->center_freq_device !=
-		hapd->cs_freq_params.center_freq1;
-	dfs_width = width;
-	center_freq1 = hapd->cs_freq_params.center_freq1;
-
-	wpa_printf(MSG_INFO,
-		   "DFS: IGNORECAC is set - skipping CAC after CSA on freq=%d",
-		   freq);
-
-	if (device_params_present) {
-		dfs_width = width_device;
-		center_freq1 = hapd->iconf->center_freq_device;
-	}
-
-	set_dfs_state(hapd->iface, freq,
-		      hapd->cs_freq_params.ht_enabled,
-		      hapd->cs_freq_params.sec_channel_offset,
-		      dfs_width,
-		      center_freq1,
-		      hapd->cs_freq_params.center_freq2,
-		      HOSTAPD_CHAN_DFS_AVAILABLE, 0);
-
-	hostapd_cleanup_cs_params(hapd);
-	hapd->disable_cu = 1;
-	ieee802_11_set_beacon(hapd);
-	hostapd_start_device_cac_background(hapd->iface);
-	wpa_msg(hapd->msg_ctx, MSG_INFO, AP_CSA_FINISHED
-		"freq=%d dfs=%d", freq, is_dfs);
 
 	return true;
 }
@@ -240,32 +156,8 @@ void hostapd_ignorecac_init_iface_extn(struct hostapd_iface *iface)
 {
 }
 
-bool hostapd_ignorecac_should_skip_cac_extn(struct hostapd_iface *iface)
-{
-	return false;
-}
-
-void
-hostapd_ignorecac_update_freq_params_extn(struct hostapd_iface *iface,
-					  struct hostapd_freq_params *freq_params)
-{
-}
-
 bool hostapd_ignorecac_handle_dfs_extn(struct hostapd_iface *iface,
 				       int start_chan_idx, int n_chans)
-{
-	return false;
-}
-
-void hostapd_ignorecac_switch_channel_extn(struct hostapd_data *hapd,
-					   struct csa_settings *settings)
-{
-}
-
-bool hostapd_ignorecac_chan_switch_complete_extn(struct hostapd_data *hapd,
-						 u8 power_mode_6ghz,
-						 int width, int width_device,
-						 int is_dfs)
 {
 	return false;
 }
@@ -541,7 +433,13 @@ void hostapd_trigger_backhaul_sta_disconnect(void *eloop_data, void *user_data)
 		return;
 
 	wpa_printf(MSG_INFO, "CSA is not received from Root AP");
-	hostapd_rcsa_handle_csa_timeout(iface);
+
+	if (hostapd_rcsa_tx_bh_enabled(iface) &&
+	    iface->conf->conf_extn.ind_rptr)
+		iface->iface_extn.rcsa_ctx.bh_discon_wait = 1;
+	else
+		hostapd_set_rcsa_inprogress(iface, false);
+
 	hostapd_ucode_trigger_bhsta_disconnect(iface);
 }
 
@@ -1995,6 +1893,13 @@ int hostapd_dfs_restart_channel_extn(struct hostapd_iface *iface)
 	        return err;
 	}
 
+	if (!iface->iface_extn.dfs_mesh_recovery_pending &&
+	    hostapd_ubus_mesh_set_state(iface, true) > 0) {
+		iface->iface_extn.dfs_mesh_recovery_pending = true;
+		wpa_printf(MSG_INFO,
+			   "%s: stopped companion mesh VAP before AP DFS recovery on %s",
+			   __func__, iface->phy);
+	}
 	hostapd_switch_channel_fallback(iface, &freq_params);
 
 	return 0;
